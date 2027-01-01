@@ -32,12 +32,14 @@ endif()
 set(BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(ENABLE_SKYRIM_SE ON CACHE BOOL "" FORCE)
 set(ENABLE_SKYRIM_AE ON CACHE BOOL "" FORCE)
-set(ENABLE_SKYRIM_VR OFF CACHE BOOL "" FORCE)
+set(ENABLE_SKYRIM_VR ON CACHE BOOL "" FORCE)
+set(COMMONLIB_PREBUILT_MULTICONFIG ON CACHE BOOL "" FORCE)
 
 FetchContent_Declare(
     commonlibsse
-    URL https://github.com/CharmedBaryon/CommonLibSSE-NG/archive/b93280e832f263dbef44e44cbe2936622a02f91a.zip
-    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+    GIT_REPOSITORY https://github.com/alandtse/CommonLibSSE-NG.git
+    GIT_TAG v22.8.0
+    GIT_SHALLOW TRUE
 )
 FetchContent_MakeAvailable(commonlibsse)
 

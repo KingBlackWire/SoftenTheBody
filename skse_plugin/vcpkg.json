@@ -3,7 +3,15 @@
   "version-string": "1.0.0",
   "description": "SKSE native companion DLL for Soften the Body MCM live physics tuning",
   "dependencies": [
+    "directxmath",
+    "directxtk",
     "rapidcsv",
-    "spdlog"
+    {
+      "name": "spdlog",
+      "default-features": false,
+      "features": [
+        "wchar"
+      ]
+    }
   ]
 }

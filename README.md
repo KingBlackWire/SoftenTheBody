@@ -1,6 +1,6 @@
 # Soften the Body (v1.0.0)
 
-Full-body soft physics mod for **Skyrim Special Edition / Anniversary Edition (1.6.1170+)** built for **CBBE 3BA (3BBB)**, supporting **both CBPC and Faster HDT-SMP (FSMP)**, and tuned for smooth **OStim Standalone** compatibility.
+Full-body soft physics mod for **Skyrim Special Edition / Anniversary Edition (1.5.97, 1.6.1170, 1.7.99 & 1.7.104+)** built for **CBBE 3BA (3BBB)**, supporting **both CBPC and Faster HDT-SMP (FSMP)**, and tuned for smooth **OStim Standalone** compatibility.
 
 ---
 
@@ -20,11 +20,11 @@ Full-body soft physics mod for **Skyrim Special Edition / Anniversary Edition (1
 
 ---
 
-## Requirements (Skyrim SE/AE 1.6.1170+)
+## Requirements (Skyrim SE/AE 1.6.1170 / 1.7.104+)
 
 Install these in **Mod Organizer 2** or **Vortex** in this order (later mods overwrite earlier ones):
 
-1. **SKSE64 (AE 1.6.1170)** & **Address Library for SKSE Plugins (AE)**
+1. **SKSE64** (matching your Skyrim version — e.g. SKSE64 2.3.1 for 1.7.104) & **Address Library for SKSE Plugins (AE)** *(All in One v13+ on Skyrim 1.7.104)*
 2. **XP32 Maximum Skeleton Special Extended (XPMSSE)** *(do not let other mods overwrite its skeleton)*
 3. **BodySlide and Outfit Studio**
 4. **CBBE**

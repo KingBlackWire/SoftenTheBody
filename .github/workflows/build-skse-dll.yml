@@ -72,7 +72,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $notes = @(
-            "True All-in-One FOMOD archive for **Soften the Body** (Skyrim SE/AE 1.6.1170+, CBBE 3BA, XPMSSE, CBPC + Faster HDT-SMP, OStim Standalone, SkyUI + MCM Helper).",
+            "True All-in-One FOMOD archive for **Soften the Body** (Skyrim SE/AE 1.5.97, 1.6.1170, 1.7.99 & **1.7.104+**, CBBE 3BA, XPMSSE, CBPC + Faster HDT-SMP, OStim Standalone, SkyUI + MCM Helper).",
             "",
             "### What's Included (100% Ready to Install — No SSEEdit or Creation Kit Needed!)",
             "- **3 Full-Body Softness Presets** for both **CBPC** and **Faster HDT-SMP** (Gentle Soft, Plush Soft, Ultra Soft)",
@@ -80,14 +80,15 @@ jobs:
             "- **3-Step FOMOD Installer** for Vortex and Mod Organizer 2",
             "- **ESL-Flagged Plugin** (``SoftenTheBody.esp`` — 0 plugin slots, with ``SoftenTheBody_MCMQuest`` + SkyUI ``Player`` reload alias)",
             "- **Compiled Skyrim SE/AE Papyrus Scripts** (``SoftenTheBody_MCM.pex`` & ``SoftenTheBodyNative.pex``)",
-            "- **Compiled Windows x64 SKSE Plugin** (``SoftenTheBody.dll`` — CommonLibSSE-NG Address Library, live reloads ``cbp reload`` & ``smp reset``)",
+            "- **Compiled Windows x64 SKSE Plugin** (``SoftenTheBody.dll`` — built with ``alandtse/CommonLibSSE-NG v22.8.0``, supporting Skyrim **1.7.104** + Address Library v5 as well as 1.6.x & 1.5.97)",
             "- **MCM Helper Menu Configs** (``config.json`` & ``settings.ini``)",
             "",
             "### Quick Install (Vortex / MO2)",
             "1. Download **``SoftenTheBody_v1.0.0.zip``** below (do **not** extract it — drop the ``.zip`` straight into Vortex or MO2!).",
             "2. Walk through the 3-step FOMOD installer and keep **Step 3: In-Game MCM Menu** checked.",
             "3. Deploy / enable **``SoftenTheBody.esp``** and set **Soften the Body** to **Load After** CBPC and CBBE 3BA.",
-            "4. In Skyrim, open **Esc -> System -> Mod Configuration -> Soften the Body**!"
+            "4. Ensure **Address Library for SKSE Plugins** (v13+ on Skyrim 1.7.104), **SkyUI**, and **MCM Helper** are installed.",
+            "5. In Skyrim, open **Esc -> System -> Mod Configuration -> Soften the Body**!"
           ) -join "`n"
           Set-Content -Path "release_notes.md" -Value $notes -Encoding UTF8
           gh release view v1.0.0 2>$null
