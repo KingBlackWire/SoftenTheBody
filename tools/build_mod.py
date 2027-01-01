@@ -1165,12 +1165,12 @@ def generate_fomod_module_config(include_custom: bool = False) -> str:
       </optionalFileGroups>
     </installStep>
 
-    <installStep name="Step 3: In-Game MCM Menu (Optional)">
+    <installStep name="Step 3: In-Game MCM Menu (Recommended)">
       <optionalFileGroups order="Explicit">
         <group name="Soften the Body MCM (Requires SkyUI + MCM Helper)" type="SelectAny">
           <plugins order="Explicit">
-            <plugin name="Install MCM Helper Config &amp; Scripts">
-              <description>Installs MCM/Config/SoftenTheBody/config.json, settings.ini, and Papyrus scripts (plus SoftenTheBody.esp / SoftenTheBody.dll if built). See README.md for activating the compiled ESP/DLL/PEX.</description>
+            <plugin name="Install In-Game MCM Menu (ESP + Scripts + SKSE DLL)">
+              <description>Installs SoftenTheBody.esp (ESL-flagged, 0 plugin slots), compiled Papyrus scripts, MCM Helper config.json/settings.ini, and SoftenTheBody.dll for live in-game physics sliders without restarting Skyrim.</description>
               <files>
                 <folder source="11_MCM_Menu" destination="" priority="4"/>
               </files>
@@ -1214,13 +1214,31 @@ def validate_cbpc_file(path: Path) -> None:
             float(num)  # raises ValueError if non-numeric
 
 
+VALID_MCM_CONTROL_TYPES = {
+    "empty",
+    "header",
+    "text",
+    "toggle",
+    "hiddenToggle",
+    "slider",
+    "stepper",
+    "menu",
+    "enum",
+    "color",
+    "keymap",
+    "input",
+}
+
+
 def validate_mcm_files(mcm_root: Path) -> int:
-    """Validate MCM Helper config.json against settings.ini defaults and bounds."""
+    """Validate MCM Helper config.json against settings.ini defaults, bounds, and ContentHandler types."""
     cfg_path = mcm_root / "MCM" / "Config" / "SoftenTheBody" / "config.json"
     ini_path = mcm_root / "MCM" / "Config" / "SoftenTheBody" / "settings.ini"
     cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
     if cfg.get("modName") != "SoftenTheBody":
         raise ValueError("MCM config.json modName must match folder name 'SoftenTheBody'")
+    if "minMcmVersion" in cfg and int(cfg["minMcmVersion"]) < 13:
+        raise ValueError("MCM config.json minMcmVersion must be >= 13 or omitted")
 
     ini = configparser.ConfigParser()
     ini.optionxform = str  # preserve case
@@ -1230,6 +1248,9 @@ def validate_mcm_files(mcm_root: Path) -> int:
     seen_ids: set[str] = set()
     for page in cfg.get("pages", []):
         for ctrl in page.get("content", []):
+            ctype = ctrl.get("type", "")
+            if ctype not in VALID_MCM_CONTROL_TYPES:
+                raise ValueError(f"Unsupported MCM Helper control type: {ctype!r}")
             cid = ctrl.get("id")
             if not cid:
                 continue
@@ -1330,10 +1351,24 @@ def build_all(custom_profile: SoftnessProfile | None = None) -> Path:
     write_text(bbp_path, generate_fsmp_default_bbps_optional())
     xml_files_to_validate.append(bbp_path)
 
-    # 3b. Copy MCM Helper menu + Papyrus scripts (and compiled DLL/ESP/PEX if present)
+    # 3b. Copy MCM Helper menu + Papyrus scripts, generate ESL SoftenTheBody.esp,
+    #     and bundle compiled .pex scripts and SoftenTheBody.dll if present.
     mcm_out = BUILD_DIR / "11_MCM_Menu"
     if MCM_DIR.is_dir():
         shutil.copytree(MCM_DIR, mcm_out, dirs_exist_ok=True)
+
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import generate_esp
+    generate_esp.write_esp(mcm_out / "SoftenTheBody.esp")
+
+    built_scripts_dir = ROOT_DIR / "build_scripts"
+    if built_scripts_dir.is_dir():
+        scripts_dst = mcm_out / "Scripts"
+        scripts_dst.mkdir(parents=True, exist_ok=True)
+        for pex_file in sorted(built_scripts_dir.glob("*.pex")):
+            shutil.copy2(pex_file, scripts_dst / pex_file.name)
+
     built_dll = ROOT_DIR / "skse_plugin" / "build" / "Release" / "SoftenTheBody.dll"
     if built_dll.is_file():
         dll_dst = mcm_out / "SKSE" / "Plugins" / "SoftenTheBody.dll"

@@ -37,17 +37,17 @@ Install these in **Mod Organizer 2** or **Vortex** in this order (later mods ove
 
 ---
 
-## Installation (MO2 / Vortex) — All-in-One File
+## Installation (Vortex / MO2) — True All-in-One File
 
-1. **Download the All-in-One mod file:**
-   - Open the **Actions** tab on GitHub → click the latest green **Build Soften the Body (All-in-One Mod + SKSE DLL)** run → scroll to **Artifacts** → download **`SoftenTheBody-All-In-One`**.
-   - Extract that GitHub download once to get **`SoftenTheBody_v1.0.0.zip`** (this is your All-in-One mod file—it already includes all physics presets, OStim collisions, FOMOD installer, MCM configs, and the compiled `SoftenTheBody.dll`).
-2. Open **Mod Organizer 2** or **Vortex** and install **`SoftenTheBody_v1.0.0.zip`** (the All-in-One file) like any Nexus mod.
-3. Walk through the **FOMOD Installer Wizard**:
+1. **Download `SoftenTheBody_v1.0.0.zip`:**
+   - Open the **Releases** page on GitHub and click **`SoftenTheBody_v1.0.0.zip`** (do **not** unzip it—drop it straight into Vortex or Mod Organizer 2!).
+   - It is a complete All-in-One package: CBPC + Faster HDT-SMP presets, OStim collisions, FOMOD installer, ESL-flagged `SoftenTheBody.esp`, compiled `.pex` scripts, MCM Helper config, and compiled Windows `SoftenTheBody.dll`.
+2. Open **Vortex** or **Mod Organizer 2** and drop **`SoftenTheBody_v1.0.0.zip`** in like any Nexus mod.
+3. Walk through the **3-step FOMOD Installer Wizard**:
    - **Step 1:** Choose your CBPC Softness Tier (start with **02 - Plush Soft**) and keep **OStim Standalone Soft Collision Pack** checked.
    - **Step 2:** Choose the matching Faster HDT-SMP XML tier (**02 - Plush Soft**). Leave **Optional Pure-FSMP Auto-Binding (`defaultBBPs.xml`)** **UNCHECKED** if you use CBBE 3BA's built-in CBPC/SMP hotkey toggle.
-   - **Step 3:** Keep **MCM Helper Menu + Compiled SKSE Plugin (`SoftenTheBody.dll`)** checked if you want the in-game settings menu.
-4. Place **Soften the Body** *below* **CBPC** and **CBBE 3BA** in your mod list so it overrides their default physics `.txt` / `.xml` files.
+   - **Step 3:** Keep **Install In-Game MCM Menu (ESP + Scripts + SKSE DLL)** checked.
+4. Click **Deploy Mods** (Vortex) / enable the mod & **`SoftenTheBody.esp`** plugin, and set **Soften the Body** to **Load After** **CBPC** and **CBBE 3BA** so it overrides their default physics `.txt` / `.xml` files.
 
 ---
 
@@ -64,14 +64,10 @@ Open your Faster HDT-SMP `Data\SKSE\Plugins\hdtSkinnedMeshConfigs\configs.xml` a
 
 ## Live-Tuning in Skyrim (Without Restarting the Game!)
 
-- **CBPC changes:** Edit any `CBPConfig_*.txt` file, save, open Skyrim's console (`~`), and type:
-  ```text
-  cbp reload
-  ```
-- **Faster HDT-SMP changes:** Edit the `.xml` file, save, open Skyrim's console (`~`), and type:
-  ```text
-  smp reset
-  ```
+- **In-game MCM Menu (easiest!):** Press **`Esc` → System → Mod Configuration → Soften the Body** (requires **SkyUI** + **MCM Helper**). Adjust presets, sliders, body-region multipliers, or OStim settings and click **Apply Physics Now** (or close the menu) to regenerate and reload CBPC + FSMP live!
+- **Console commands (manual):**
+  - CBPC reload: open console (`~`) and type `cbp reload`
+  - Faster HDT-SMP reset: open console (`~`) and type `smp reset`
 
 ### What Each Parameter Means (Quick Cheat Sheet)
 
@@ -86,28 +82,12 @@ Open your Faster HDT-SMP `Data\SKSE\Plugins\hdtSkinnedMeshConfigs\configs.xml` a
 
 ---
 
-## Customizing With Python (`tools/build_mod.py`)
+## Customizing & Rebuilding From Source (Optional)
 
-Want to experiment with your own custom softness preset? Run:
+Want to bake your own custom preset into the FOMOD installer? Run:
 
 ```bash
 python3 tools/build_mod.py --custom --softness 8 --bounce 6 --damping 5 --gravity 6
 ```
 
-This regenerates all CBPC configs, Faster HDT-SMP XMLs, FOMOD wizard options, validates every file, and rebuilds `dist/SoftenTheBody_v1.0.0.zip`.
-
----
-
-## Setting Up the In-Game MCM Menu (`Esc -> System -> Mod Configuration -> Soften the Body`)
-
-The All-in-One file (`SoftenTheBody-All-In-One` → `SoftenTheBody_v1.0.0.zip`) **already includes** the MCM layout (`config.json`, `settings.ini`), Papyrus script sources, and the **pre-compiled Windows `SoftenTheBody.dll`** (`CommonLibSSE-NG` for Skyrim SE/AE).
-
-All physics presets and OStim collisions work immediately after installing the All-in-One `.zip`. To also activate the live in-game MCM sliders (requires **SkyUI** + **MCM Helper**), finish these 2 quick one-time steps using Skyrim's Windows tools:
-
-1. **Create `SoftenTheBody.esp` (1 click in SSEEdit):**
-   - Copy `tools/CreateSoftenTheBodyESP.pas` into `SSEEdit\Edit Scripts\`.
-   - Open **SSEEdit** (select only `Skyrim.esm`), right-click `Skyrim.esm` → **Apply Script...** → run `CreateSoftenTheBodyESP`, then close and save `SoftenTheBody.esp` (ESL-flagged, takes 0 plugin slots!), and enable it in MO2/Vortex.
-2. **Compile the 2 Papyrus scripts (`.psc` → `.pex`):**
-   - In your installed mod's `Scripts\Source\` folder (`SoftenTheBodyNative.psc` and `SoftenTheBody_MCM.psc`), compile both in **Creation Kit** (*Gameplay → Compile Papyrus Scripts*) or **Pyro** (with SKSE, SkyUI SDK, and MCM Helper's `MCM_ConfigBase.psc` installed) to produce `SoftenTheBodyNative.pex` and `SoftenTheBody_MCM.pex` in `Scripts\`.
-
-Once `SoftenTheBody.esp` and the two `.pex` scripts are in place alongside the bundled `SKSE\Plugins\SoftenTheBody.dll`, **Soften the Body** appears in **Mod Configuration** with live preset switching, global softness/bounce/damping/gravity sliders, per-region multipliers, and OStim collision controls!
+All MCM binaries (`SoftenTheBody.esp`, `SoftenTheBody_MCM.pex`, `SoftenTheBodyNative.pex`, and `SoftenTheBody.dll`) are automatically built and bundled into `SoftenTheBody_v1.0.0.zip` by the GitHub Actions workflow (`.github/workflows/build-skse-dll.yml`) whenever changes are pushed to `main`.

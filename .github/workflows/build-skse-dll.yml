@@ -1,4 +1,4 @@
-name: Build Soften the Body (All-in-One Mod + SKSE DLL)
+name: Build Soften the Body (All-in-One Mod + SKSE DLL + MCM)
 
 on:
   push:
@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [ main ]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build-all-in-one:
@@ -18,6 +21,13 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+
+      - name: Compile Papyrus MCM Scripts (.psc -> .pex)
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://github.com/russo-2025/papyrus-compiler/releases/download/2026.03.15/papyrus-compiler-windows.zip" -OutFile "papyrus-compiler-windows.zip"
+          Expand-Archive -Path "papyrus-compiler-windows.zip" -DestinationPath "papyrus-tools" -Force
+          python tools/compile_papyrus.py --compiler "papyrus-tools/papyrus-compiler/papyrus.exe" --output "build_scripts"
 
       - name: Configure CMake (CommonLibSSE-NG)
         shell: pwsh
@@ -43,20 +53,46 @@ jobs:
           }
           Get-Item $dll | Format-List Name, Length, LastWriteTime
 
-      - name: Package All-in-One Mod Archive (with DLL)
+      - name: Package True All-in-One Mod Archive (ESP + PEX + DLL + Physics)
         shell: pwsh
         run: |
           python tools/build_mod.py
-          python -c "import zipfile; z = zipfile.ZipFile('dist/SoftenTheBody_v1.0.0.zip'); names = z.namelist(); assert '11_MCM_Menu/SKSE/Plugins/SoftenTheBody.dll' in names, f'DLL missing from zip! Found: {names}'; print(f'Verified All-in-One zip ({len(names)} files) includes SoftenTheBody.dll')"
+          python -c "import zipfile; z = zipfile.ZipFile('dist/SoftenTheBody_v1.0.0.zip'); names = set(z.namelist()); required = ['11_MCM_Menu/SoftenTheBody.esp', '11_MCM_Menu/Scripts/SoftenTheBodyNative.pex', '11_MCM_Menu/Scripts/SoftenTheBody_MCM.pex', '11_MCM_Menu/SKSE/Plugins/SoftenTheBody.dll', '11_MCM_Menu/MCM/Config/SoftenTheBody/config.json', '11_MCM_Menu/MCM/Config/SoftenTheBody/settings.ini']; missing = [r for r in required if r not in names]; assert not missing, f'Missing from zip: {missing}'; print(f'Verified True All-in-One zip ({len(names)} files) includes ESP, PEX, and DLL!')"
 
-      - name: Upload All-in-One Mod Zip
+      - name: Upload All-in-One Mod Zip Artifact
         uses: actions/upload-artifact@v4
         with:
           name: SoftenTheBody-All-In-One
           path: dist/SoftenTheBody_v1.0.0.zip
 
-      - name: Upload SKSE DLL Only
-        uses: actions/upload-artifact@v4
-        with:
-          name: SoftenTheBody-SKSE-DLL
-          path: skse_plugin/build/Release/SoftenTheBody.dll
+      - name: Publish Direct Download GitHub Release (v1.0.0)
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $notes = @"
+True All-in-One FOMOD archive for **Soften the Body** (Skyrim SE/AE 1.6.1170+, CBBE 3BA, XPMSSE, CBPC + Faster HDT-SMP, OStim Standalone, SkyUI + MCM Helper).
+
+### What's Included (100% Ready to Install — No SSEEdit or Creation Kit Needed!)
+- **3 Full-Body Softness Presets** for both **CBPC** and **Faster HDT-SMP** (Gentle Soft, Plush Soft, Ultra Soft)
+- **OStim Standalone** tuned female & male soft collision configs
+- **3-Step FOMOD Installer** for Mod Organizer 2 and Vortex
+- **ESL-Flagged Plugin** (\`SoftenTheBody.esp\` — 0 plugin slots, with \`SoftenTheBody_MCMQuest\` + SkyUI \`Player\` reload alias)
+- **Compiled Skyrim SE/AE Papyrus Scripts** (\`SoftenTheBody_MCM.pex\` & \`SoftenTheBodyNative.pex\`)
+- **Compiled Windows x64 SKSE Plugin** (\`SoftenTheBody.dll\` — CommonLibSSE-NG Address Library, live reloads \`cbp reload\` & \`smp reset\`)
+- **MCM Helper Menu Configs** (\`config.json\` & \`settings.ini\`)
+
+### Quick Install (Vortex / MO2)
+1. Download **\`SoftenTheBody_v1.0.0.zip\`** below (do **not** extract it — drop the \`.zip\` straight into Vortex or MO2!).
+2. Walk through the 3-step FOMOD installer and keep **Step 3: In-Game MCM Menu** checked.
+3. Deploy / enable **\`SoftenTheBody.esp\`** and set **Soften the Body** to **Load After** CBPC and CBBE 3BA.
+4. In Skyrim, open **Esc → System → Mod Configuration → Soften the Body**!
+"@
+          gh release view v1.0.0 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            gh release edit v1.0.0 --title "Soften the Body v1.0.0 (True All-in-One)" --notes $notes
+            gh release upload v1.0.0 dist/SoftenTheBody_v1.0.0.zip --clobber
+          } else {
+            gh release create v1.0.0 dist/SoftenTheBody_v1.0.0.zip --title "Soften the Body v1.0.0 (True All-in-One)" --notes $notes
+          }

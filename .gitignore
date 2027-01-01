@@ -1,6 +1,7 @@
 # Generated build outputs
 mod_files/
 dist/
+build_scripts/
 skse_plugin/build/
 skse_plugin/out/
 skse_plugin/vcpkg_installed/

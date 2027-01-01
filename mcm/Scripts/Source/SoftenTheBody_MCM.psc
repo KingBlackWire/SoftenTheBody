@@ -14,7 +14,7 @@ Int Function GetVersion()
 EndFunction
 
 Event OnConfigInit()
-    ModName = "Soften the Body"
+    ; MCM Helper sets ModName automatically from config.json displayName
 EndEvent
 
 Event OnConfigOpen()

@@ -2,7 +2,6 @@
   "$schema": "https://raw.githubusercontent.com/Exit-9B/MCM-Helper/main/docs/config.schema.json",
   "modName": "SoftenTheBody",
   "displayName": "Soften the Body",
-  "minMcmVersion": 2,
   "pluginRequirements": [
     "SoftenTheBody.esp"
   ],
@@ -87,12 +86,9 @@
           }
         },
         {
-          "type": "position",
-          "position": 1
-        },
-        {
           "type": "header",
-          "text": "Live Engine Reload"
+          "text": "Live Engine Reload",
+          "position": 1
         },
         {
           "id": "bReloadCBPC:Main",
@@ -128,8 +124,6 @@
           },
           "action": {
             "type": "CallFunction",
-            "form": "SoftenTheBody.esp|800",
-            "scriptName": "SoftenTheBody_MCM",
             "function": "ApplyNow"
           }
         },
@@ -142,8 +136,6 @@
           },
           "action": {
             "type": "CallFunction",
-            "form": "SoftenTheBody.esp|800",
-            "scriptName": "SoftenTheBody_MCM",
             "function": "ResetDefaults"
           }
         }
@@ -210,12 +202,9 @@
           }
         },
         {
-          "type": "position",
-          "position": 1
-        },
-        {
           "type": "header",
-          "text": "OStim Standalone Collisions"
+          "text": "OStim Standalone Collisions",
+          "position": 1
         },
         {
           "id": "bOStimCollisions:OStim",
