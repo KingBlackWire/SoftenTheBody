@@ -1,0 +1,62 @@
+name: Build Soften the Body (All-in-One Mod + SKSE DLL)
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-all-in-one:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Configure CMake (CommonLibSSE-NG)
+        shell: pwsh
+        working-directory: skse_plugin
+        run: |
+          cmake -B build -G "Visual Studio 17 2022" -A x64 `
+            -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" `
+            -DVCPKG_TARGET_TRIPLET=x64-windows-static-md `
+            -DVCPKG_HOST_TRIPLET=x64-windows-static-md `
+            -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build SoftenTheBody.dll
+        shell: pwsh
+        working-directory: skse_plugin
+        run: cmake --build build --config Release --target SoftenTheBody --parallel
+
+      - name: Verify SoftenTheBody.dll was built
+        shell: pwsh
+        run: |
+          $dll = "skse_plugin/build/Release/SoftenTheBody.dll"
+          if (-not (Test-Path $dll)) {
+            throw "Expected SKSE DLL not found at $dll"
+          }
+          Get-Item $dll | Format-List Name, Length, LastWriteTime
+
+      - name: Package All-in-One Mod Archive (with DLL)
+        shell: pwsh
+        run: |
+          python tools/build_mod.py
+          python -c "import zipfile; z = zipfile.ZipFile('dist/SoftenTheBody_v1.0.0.zip'); names = z.namelist(); assert '11_MCM_Menu/SKSE/Plugins/SoftenTheBody.dll' in names, f'DLL missing from zip! Found: {names}'; print(f'Verified All-in-One zip ({len(names)} files) includes SoftenTheBody.dll')"
+
+      - name: Upload All-in-One Mod Zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: SoftenTheBody-All-In-One
+          path: dist/SoftenTheBody_v1.0.0.zip
+
+      - name: Upload SKSE DLL Only
+        uses: actions/upload-artifact@v4
+        with:
+          name: SoftenTheBody-SKSE-DLL
+          path: skse_plugin/build/Release/SoftenTheBody.dll

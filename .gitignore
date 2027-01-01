@@ -1,0 +1,16 @@
+# Generated build outputs
+mod_files/
+dist/
+skse_plugin/build/
+skse_plugin/out/
+skse_plugin/vcpkg_installed/
+
+# Python caches
+__pycache__/
+*.py[cod]
+
+# Editor / OS junk
+.vscode/
+.vs/
+.DS_Store
+Thumbs.db

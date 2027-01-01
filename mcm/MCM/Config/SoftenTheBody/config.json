@@ -1,0 +1,245 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Exit-9B/MCM-Helper/main/docs/config.schema.json",
+  "modName": "SoftenTheBody",
+  "displayName": "Soften the Body",
+  "minMcmVersion": 2,
+  "pluginRequirements": [
+    "SoftenTheBody.esp"
+  ],
+  "pages": [
+    {
+      "pageDisplayName": "Presets & Feel",
+      "cursorFillMode": "topToBottom",
+      "content": [
+        {
+          "type": "header",
+          "text": "Softness Preset"
+        },
+        {
+          "id": "iPreset:Main",
+          "text": "Active Preset",
+          "type": "enum",
+          "help": "Pick a tuned full-body softness preset, or drag any slider below to switch to Custom.",
+          "valueOptions": {
+            "options": [
+              "Gentle Soft (Natural)",
+              "Plush Soft (Recommended)",
+              "Ultra Soft (Max Squish)",
+              "Custom Sliders"
+            ],
+            "sourceType": "ModSettingInt"
+          }
+        },
+        {
+          "type": "header",
+          "text": "Global Physics Sliders (1 - 10)"
+        },
+        {
+          "id": "fSoftness:Main",
+          "text": "Softness / Squish",
+          "type": "slider",
+          "help": "Higher = softer, more pliable tissue (lower spring stiffness). Default: 6.0.",
+          "valueOptions": {
+            "min": 1.0,
+            "max": 10.0,
+            "step": 0.5,
+            "formatString": "{1}",
+            "sourceType": "ModSettingFloat"
+          }
+        },
+        {
+          "id": "fBounce:Main",
+          "text": "Bounce / Travel Range",
+          "type": "slider",
+          "help": "Higher = wider motion range and stronger responsiveness. Default: 5.5.",
+          "valueOptions": {
+            "min": 1.0,
+            "max": 10.0,
+            "step": 0.5,
+            "formatString": "{1}",
+            "sourceType": "ModSettingFloat"
+          }
+        },
+        {
+          "id": "fDamping:Main",
+          "text": "Damping (Settling Speed)",
+          "type": "slider",
+          "help": "Higher = settles faster with less wobble. Lower = longer, slower ripple. Default: 5.0.",
+          "valueOptions": {
+            "min": 1.0,
+            "max": 10.0,
+            "step": 0.5,
+            "formatString": "{1}",
+            "sourceType": "ModSettingFloat"
+          }
+        },
+        {
+          "id": "fGravity:Main",
+          "text": "Gravity Weight",
+          "type": "slider",
+          "help": "Higher = heavier natural downward drape. Default: 5.5.",
+          "valueOptions": {
+            "min": 1.0,
+            "max": 10.0,
+            "step": 0.5,
+            "formatString": "{1}",
+            "sourceType": "ModSettingFloat"
+          }
+        },
+        {
+          "type": "position",
+          "position": 1
+        },
+        {
+          "type": "header",
+          "text": "Live Engine Reload"
+        },
+        {
+          "id": "bReloadCBPC:Main",
+          "text": "Auto-Reload CBPC",
+          "type": "toggle",
+          "help": "Automatically runs 'cbp reload' when you apply or close this menu.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool"
+          }
+        },
+        {
+          "id": "bReloadFSMP:Main",
+          "text": "Auto-Reset Faster HDT-SMP",
+          "type": "toggle",
+          "help": "Automatically runs 'smp reset' when you apply or close this menu.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool"
+          }
+        },
+        {
+          "type": "empty"
+        },
+        {
+          "type": "header",
+          "text": "Actions"
+        },
+        {
+          "text": "Apply Physics Now",
+          "type": "text",
+          "help": "Immediately regenerates CBPC and FSMP physics files and reloads active engines.",
+          "valueOptions": {
+            "value": "Click"
+          },
+          "action": {
+            "type": "CallFunction",
+            "form": "SoftenTheBody.esp|800",
+            "scriptName": "SoftenTheBody_MCM",
+            "function": "ApplyNow"
+          }
+        },
+        {
+          "text": "Reset to Plush Soft Defaults",
+          "type": "text",
+          "help": "Restores all sliders and region multipliers to the recommended Plush Soft defaults.",
+          "valueOptions": {
+            "value": "Reset"
+          },
+          "action": {
+            "type": "CallFunction",
+            "form": "SoftenTheBody.esp|800",
+            "scriptName": "SoftenTheBody_MCM",
+            "function": "ResetDefaults"
+          }
+        }
+      ]
+    },
+    {
+      "pageDisplayName": "Body Regions & OStim",
+      "cursorFillMode": "topToBottom",
+      "content": [
+        {
+          "type": "header",
+          "text": "Per-Region Softness Multipliers"
+        },
+        {
+          "id": "fBreastScale:Regions",
+          "text": "Breasts (3BA 3-Bone)",
+          "type": "slider",
+          "help": "Multiplier for L/R Breast and Breast01-03 softness & travel (1.00 = balanced).",
+          "valueOptions": {
+            "min": 0.5,
+            "max": 1.5,
+            "step": 0.05,
+            "formatString": "{2}x",
+            "sourceType": "ModSettingFloat"
+          }
+        },
+        {
+          "id": "fButtScale:Regions",
+          "text": "Butt / Glutes",
+          "type": "slider",
+          "help": "Multiplier for L/R Butt softness & travel (1.00 = balanced).",
+          "valueOptions": {
+            "min": 0.5,
+            "max": 1.5,
+            "step": 0.05,
+            "formatString": "{2}x",
+            "sourceType": "ModSettingFloat"
+          }
+        },
+        {
+          "id": "fBellyScale:Regions",
+          "text": "Belly / Abdomen",
+          "type": "slider",
+          "help": "Multiplier for Belly softness & motion (1.00 = balanced).",
+          "valueOptions": {
+            "min": 0.5,
+            "max": 1.5,
+            "step": 0.05,
+            "formatString": "{2}x",
+            "sourceType": "ModSettingFloat"
+          }
+        },
+        {
+          "id": "fLegScale:Regions",
+          "text": "Thighs & Calves",
+          "type": "slider",
+          "help": "Multiplier for FrontThigh, RearThigh, and RearCalf softness (1.00 = balanced).",
+          "valueOptions": {
+            "min": 0.5,
+            "max": 1.5,
+            "step": 0.05,
+            "formatString": "{2}x",
+            "sourceType": "ModSettingFloat"
+          }
+        },
+        {
+          "type": "position",
+          "position": 1
+        },
+        {
+          "type": "header",
+          "text": "OStim Standalone Collisions"
+        },
+        {
+          "id": "bOStimCollisions:OStim",
+          "text": "Enable OStim Soft Collisions",
+          "type": "toggle",
+          "help": "Keeps smooth full-body female/male hand, palm, forearm, thigh, and pelvic collision spheres tuned for OStim Standalone.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool"
+          }
+        },
+        {
+          "id": "fBellyBulgeSpeed:OStim",
+          "text": "Belly Bulge Return Speed",
+          "type": "slider",
+          "help": "Controls how smoothly belly deformation returns during OStim scenes (0.65 = soft & smooth, 2.00 = fast snap).",
+          "valueOptions": {
+            "min": 0.2,
+            "max": 2.0,
+            "step": 0.05,
+            "formatString": "{2}",
+            "sourceType": "ModSettingFloat"
+          }
+        }
+      ]
+    }
+  ]
+}
