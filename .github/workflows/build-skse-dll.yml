@@ -71,28 +71,29 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          $notes = @"
-True All-in-One FOMOD archive for **Soften the Body** (Skyrim SE/AE 1.6.1170+, CBBE 3BA, XPMSSE, CBPC + Faster HDT-SMP, OStim Standalone, SkyUI + MCM Helper).
-
-### What's Included (100% Ready to Install — No SSEEdit or Creation Kit Needed!)
-- **3 Full-Body Softness Presets** for both **CBPC** and **Faster HDT-SMP** (Gentle Soft, Plush Soft, Ultra Soft)
-- **OStim Standalone** tuned female & male soft collision configs
-- **3-Step FOMOD Installer** for Mod Organizer 2 and Vortex
-- **ESL-Flagged Plugin** (\`SoftenTheBody.esp\` — 0 plugin slots, with \`SoftenTheBody_MCMQuest\` + SkyUI \`Player\` reload alias)
-- **Compiled Skyrim SE/AE Papyrus Scripts** (\`SoftenTheBody_MCM.pex\` & \`SoftenTheBodyNative.pex\`)
-- **Compiled Windows x64 SKSE Plugin** (\`SoftenTheBody.dll\` — CommonLibSSE-NG Address Library, live reloads \`cbp reload\` & \`smp reset\`)
-- **MCM Helper Menu Configs** (\`config.json\` & \`settings.ini\`)
-
-### Quick Install (Vortex / MO2)
-1. Download **\`SoftenTheBody_v1.0.0.zip\`** below (do **not** extract it — drop the \`.zip\` straight into Vortex or MO2!).
-2. Walk through the 3-step FOMOD installer and keep **Step 3: In-Game MCM Menu** checked.
-3. Deploy / enable **\`SoftenTheBody.esp\`** and set **Soften the Body** to **Load After** CBPC and CBBE 3BA.
-4. In Skyrim, open **Esc → System → Mod Configuration → Soften the Body**!
-"@
+          $notes = @(
+            "True All-in-One FOMOD archive for **Soften the Body** (Skyrim SE/AE 1.6.1170+, CBBE 3BA, XPMSSE, CBPC + Faster HDT-SMP, OStim Standalone, SkyUI + MCM Helper).",
+            "",
+            "### What's Included (100% Ready to Install — No SSEEdit or Creation Kit Needed!)",
+            "- **3 Full-Body Softness Presets** for both **CBPC** and **Faster HDT-SMP** (Gentle Soft, Plush Soft, Ultra Soft)",
+            "- **OStim Standalone** tuned female & male soft collision configs",
+            "- **3-Step FOMOD Installer** for Vortex and Mod Organizer 2",
+            "- **ESL-Flagged Plugin** (``SoftenTheBody.esp`` — 0 plugin slots, with ``SoftenTheBody_MCMQuest`` + SkyUI ``Player`` reload alias)",
+            "- **Compiled Skyrim SE/AE Papyrus Scripts** (``SoftenTheBody_MCM.pex`` & ``SoftenTheBodyNative.pex``)",
+            "- **Compiled Windows x64 SKSE Plugin** (``SoftenTheBody.dll`` — CommonLibSSE-NG Address Library, live reloads ``cbp reload`` & ``smp reset``)",
+            "- **MCM Helper Menu Configs** (``config.json`` & ``settings.ini``)",
+            "",
+            "### Quick Install (Vortex / MO2)",
+            "1. Download **``SoftenTheBody_v1.0.0.zip``** below (do **not** extract it — drop the ``.zip`` straight into Vortex or MO2!).",
+            "2. Walk through the 3-step FOMOD installer and keep **Step 3: In-Game MCM Menu** checked.",
+            "3. Deploy / enable **``SoftenTheBody.esp``** and set **Soften the Body** to **Load After** CBPC and CBBE 3BA.",
+            "4. In Skyrim, open **Esc -> System -> Mod Configuration -> Soften the Body**!"
+          ) -join "`n"
+          Set-Content -Path "release_notes.md" -Value $notes -Encoding UTF8
           gh release view v1.0.0 2>$null
           if ($LASTEXITCODE -eq 0) {
-            gh release edit v1.0.0 --title "Soften the Body v1.0.0 (True All-in-One)" --notes $notes
+            gh release edit v1.0.0 --title "Soften the Body v1.0.0 (True All-in-One)" --notes-file release_notes.md
             gh release upload v1.0.0 dist/SoftenTheBody_v1.0.0.zip --clobber
           } else {
-            gh release create v1.0.0 dist/SoftenTheBody_v1.0.0.zip --title "Soften the Body v1.0.0 (True All-in-One)" --notes $notes
+            gh release create v1.0.0 dist/SoftenTheBody_v1.0.0.zip --title "Soften the Body v1.0.0 (True All-in-One)" --notes-file release_notes.md
           }
