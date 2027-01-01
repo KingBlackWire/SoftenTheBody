@@ -1,6 +1,6 @@
 {
   "name": "soften-the-body",
-  "version-string": "1.0.0",
+  "version-string": "1.1.0",
   "description": "SKSE native companion DLL for Soften the Body MCM live physics tuning",
   "dependencies": [
     "directxmath",

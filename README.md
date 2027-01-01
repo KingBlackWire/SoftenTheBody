@@ -1,4 +1,4 @@
-# Soften the Body (v1.0.0)
+# Soften the Body (v1.1.0)
 
 Full-body soft physics mod for **Skyrim Special Edition / Anniversary Edition (1.5.97, 1.6.1170, 1.7.99 & 1.7.104+)** built for **CBBE 3BA (3BBB)**, supporting **both CBPC and Faster HDT-SMP (FSMP)**, and tuned for smooth **OStim Standalone** compatibility.
 
@@ -10,7 +10,7 @@ Full-body soft physics mod for **Skyrim Special Edition / Anniversary Edition (1
 - **Dual-Engine Support:** Works with **CBPC**, **Faster HDT-SMP (FSMP)**, or **Hybrid mode** (using CBBE 3BA's in-game CBPC/SMP hotkey toggle).
 - **3 Built-in Softness Tiers (via FOMOD Installer):**
   - `01 - Gentle Soft` — Subtle, natural softness with quick settling.
-  - `02 - Plush Soft (Recommended)` — Supple, soft full-body feel with zero jitter.
+  - `02 - Plush Soft (Recommended)` — Supple, soft full-body feel with clean settling.
   - `03 - Ultra Soft` — Maximum squish and flow while staying safely bounded against mesh clipping.
 - **OStim Standalone Ready:**
   - Upgraded **female & male hand/palm/finger, forearm, torso, thigh, and pelvic collision spheres** so touches and partner contact indent soft tissue smoothly (default CBPC leaves male palms/fingers very sparse).
@@ -39,15 +39,15 @@ Install these in **Mod Organizer 2** or **Vortex** in this order (later mods ove
 
 ## Installation (Vortex / MO2) — True All-in-One File
 
-1. **Download `SoftenTheBody_v1.0.0.zip`:**
-   - Open the **Releases** page on GitHub and click **`SoftenTheBody_v1.0.0.zip`** (do **not** unzip it—drop it straight into Vortex or Mod Organizer 2!).
+1. **Download the latest `SoftenTheBody_v1.1.0.zip`:**
+   - Open the **Releases** page on GitHub and click **`SoftenTheBody_v1.1.0.zip`** (do **not** unzip it—drop it straight into Vortex or Mod Organizer 2!).
    - It is a complete All-in-One package: CBPC + Faster HDT-SMP presets, OStim collisions, FOMOD installer, ESL-flagged `SoftenTheBody.esp`, compiled `.pex` scripts, MCM Helper config, and compiled Windows `SoftenTheBody.dll`.
-2. Open **Vortex** or **Mod Organizer 2** and drop **`SoftenTheBody_v1.0.0.zip`** in like any Nexus mod.
+2. Open **Vortex** or **Mod Organizer 2** and drop **`SoftenTheBody_v1.1.0.zip`** in like any Nexus mod.
 3. Walk through the **3-step FOMOD Installer Wizard**:
    - **Step 1:** Choose your CBPC Softness Tier (start with **02 - Plush Soft**) and keep **OStim Standalone Soft Collision Pack** checked.
    - **Step 2:** Choose the matching Faster HDT-SMP XML tier (**02 - Plush Soft**). Leave **Optional Pure-FSMP Auto-Binding (`defaultBBPs.xml`)** **UNCHECKED** if you use CBBE 3BA's built-in CBPC/SMP hotkey toggle.
    - **Step 3:** Keep **Install In-Game MCM Menu (ESP + Scripts + SKSE DLL)** checked.
-4. Click **Deploy Mods** (Vortex) / enable the mod & **`SoftenTheBody.esp`** plugin, and set **Soften the Body** to **Load After** **CBPC** and **CBBE 3BA** so it overrides their default physics `.txt` / `.xml` files.
+4. Click **Deploy Mods** (Vortex) / enable the mod & **`SoftenTheBody.esp`** plugin, and set **Soften the Body** to **Load After** **CBPC**, **Faster HDT-SMP**, and **CBBE 3BA** so it overrides their default physics `.txt` / `.xml` files.
 
 ---
 
@@ -66,7 +66,7 @@ Open your Faster HDT-SMP `Data\SKSE\Plugins\hdtSkinnedMeshConfigs\configs.xml` a
 
 - **In-game MCM Menu (easiest!):** Press **`Esc` → System → Mod Configuration → Soften the Body** (requires **SkyUI** + **MCM Helper**). Adjust presets, sliders, body-region multipliers, or OStim settings and click **Apply Physics Now** (or close the menu) to regenerate and reload CBPC + FSMP live!
 - **Console commands (manual):**
-  - CBPC reload: open console (`~`) and type `cbp reload`
+  - CBPC reload: open console (`~`) and type `cbpc reload`
   - Faster HDT-SMP reset: open console (`~`) and type `smp reset`
 
 ### What Each Parameter Means (Quick Cheat Sheet)
@@ -76,9 +76,9 @@ Open your Faster HDT-SMP `Data\SKSE\Plugins\hdtSkinnedMeshConfigs\configs.xml` a
 | `stiffness` / `linearStiffness` | **Softer**, more pliable give | Firmer, snaps back faster |
 | `stiffness2` | Deeper stretch at extreme bounce | Stronger safety brake near max travel |
 | `damping` / `linearDamping` | Longer wobble after moving | Settles smoothly & quickly |
-| `maxoffsetX/Y/Z` / `linearLowerLimit` | Smaller movement range | Bigger, deeper travel |
+| `X/Y/Zmaxoffset` / `linearLowerLimit` | Smaller movement range | Bigger, deeper travel |
 | `gravityBias` / `gravity-factor` | Lighter, perkier hold | Heavier, more natural drape |
-| `timeStep` (CBPC) | Slower, plush/heavy motion (`0.75`) | Snappier, faster motion (`0.95`) |
+| `timeStep` (CBPC) | Slower, plush/heavy motion (`0.75`) | Snappier, faster motion (`0.90`) |
 
 ---
 
@@ -90,4 +90,4 @@ Want to bake your own custom preset into the FOMOD installer? Run:
 python3 tools/build_mod.py --custom --softness 8 --bounce 6 --damping 5 --gravity 6
 ```
 
-All MCM binaries (`SoftenTheBody.esp`, `SoftenTheBody_MCM.pex`, `SoftenTheBodyNative.pex`, and `SoftenTheBody.dll`) are automatically built and bundled into `SoftenTheBody_v1.0.0.zip` by the GitHub Actions workflow (`.github/workflows/build-skse-dll.yml`) whenever changes are pushed to `main`.
+All MCM binaries (`SoftenTheBody.esp`, `SoftenTheBody_MCM.pex`, `SoftenTheBodyNative.pex`, and `SoftenTheBody.dll`) are automatically built and bundled into `SoftenTheBody_v<VERSION>.zip` (matching the `VERSION` file) by the GitHub Actions workflow (`.github/workflows/build-skse-dll.yml`) whenever changes are pushed to `main`.

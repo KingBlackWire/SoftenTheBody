@@ -133,7 +133,7 @@ void SetupLog() {
 using namespace std::string_view_literals;
 
 SKSEPluginInfo(
-    .Version = REL::Version{ 1, 0, 0, 0 },
+    .Version = REL::Version{ 1, 1, 0, 0 },
     .Name = "SoftenTheBody"sv,
     .Author = "SoftenTheBody"sv,
     .StructCompatibility = SKSE::StructCompatibility::Independent,

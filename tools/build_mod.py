@@ -29,10 +29,11 @@ from pathlib import Path
 
 
 MOD_NAME = "Soften the Body"
-MOD_VERSION = "1.0.0"
 MOD_AUTHOR = "Created with Soften the Body Builder"
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
+_VERSION_FILE = ROOT_DIR / "VERSION"
+MOD_VERSION = _VERSION_FILE.read_text(encoding="utf-8").strip() if _VERSION_FILE.is_file() else "1.1.0"
 MCM_DIR = ROOT_DIR / "mcm"
 BUILD_DIR = ROOT_DIR / "mod_files"
 DIST_DIR = ROOT_DIR / "dist"
