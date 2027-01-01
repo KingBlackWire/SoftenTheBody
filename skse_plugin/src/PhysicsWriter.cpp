@@ -51,34 +51,50 @@ Scales ComputeScales(const PhysicsParams& p) {
     const float d = Clamp(p.damping, 1.0f, 10.0f);
     const float g = Clamp(p.gravity, 1.0f, 10.0f);
 
+    // Centered so Plush Soft defaults (S=6.0, B=5.5, D=5.0, G=5.5) map to 1.00 baseline
     Scales sc;
-    sc.stiffness = Clamp(1.55f - 0.095f * s, 0.58f, 1.60f);
-    sc.damping = Clamp(0.65f + 0.07f * d, 0.65f, 1.45f);
-    sc.offset = Clamp(0.65f + 0.07f * b, 0.65f, 1.35f);
-    sc.gravity = Clamp(0.45f + 0.11f * g, 0.45f, 1.55f);
-    sc.ampW0 = Clamp(0.46f + 0.044f * b, 0.45f, 0.95f);
-    sc.ampW100 = Clamp(0.60f + 0.052f * b, 0.58f, 1.15f);
-    sc.timeStep = Clamp(0.82f - 0.016f * s, 0.64f, 0.82f);
+    sc.stiffness = Clamp(1.0f + (6.0f - s) * 0.125f, 0.50f, 1.85f);
+    sc.damping = Clamp(1.0f + (d - 5.0f) * 0.125f, 0.50f, 1.70f);
+    sc.offset = Clamp(1.0f + (b - 5.5f) * 0.10f, 0.55f, 1.50f);
+    sc.gravity = Clamp(1.0f + (g - 5.5f) * 0.13f, 0.35f, 1.65f);
+    sc.ampW0 = Clamp(0.86f + (b - 5.5f) * 0.09f, 0.45f, 1.30f);
+    sc.ampW100 = Clamp(1.02f + (b - 5.5f) * 0.10f, 0.55f, 1.50f);
+    sc.timeStep = Clamp(0.82f + (6.0f - s) * 0.015f, 0.74f, 0.90f);
     return sc;
 }
 
 bool WriteFileAtomic(const std::filesystem::path& path, const std::string& content, std::string& err) {
     try {
         std::filesystem::create_directories(path.parent_path());
-        const auto tmp = path.string() + ".tmp";
+        const auto tmp = std::filesystem::path(path.string() + ".tmp");
         {
             std::ofstream ofs(tmp, std::ios::binary | std::ios::trunc);
             if (!ofs) {
-                err = "Failed to open temp file: " + tmp;
+                err = "Failed to open temp file: " + tmp.string();
                 return false;
             }
             ofs.write(content.data(), static_cast<std::streamsize>(content.size()));
             if (!ofs) {
-                err = "Failed to write temp file: " + tmp;
+                err = "Failed to write temp file: " + tmp.string();
                 return false;
             }
         }
-        std::filesystem::rename(tmp, path);
+        std::error_code ec;
+        std::filesystem::rename(tmp, path, ec);
+        if (ec) {
+            // Fallback for Windows Vortex hardlinks or read-only/locked replace cases
+            std::filesystem::remove(tmp, ec);
+            std::ofstream direct(path, std::ios::binary | std::ios::trunc);
+            if (!direct) {
+                err = "Failed to write target file: " + path.string();
+                return false;
+            }
+            direct.write(content.data(), static_cast<std::streamsize>(content.size()));
+            if (!direct) {
+                err = "Failed during direct write to: " + path.string();
+                return false;
+            }
+        }
         return true;
     } catch (const std::exception& e) {
         err = e.what();
@@ -168,31 +184,31 @@ struct BreastSpec {
 };
 
 const BreastSpec kBreastSpecs[4] = {
-    // Supportive root bones (LBreast / RBreast) absorb landing impact cleanly
+    // Supportive root bones (LBreast / RBreast): supple give with clean smooth settle
     {"LBreast", "RBreast",
-     0.105f, 0.130f, 0.072f, 0.088f, 0.165f, 0.190f,
-     1.05f, 0.70f, 0.90f, 0.62f, -0.70f, -0.48f, 1.10f, 0.75f, -1.05f, -0.70f,
-     0.32f, 0.24f, 0.26f, 0.19f, 0.42f, 0.32f,
-     0.016f, 0.011f, 0.009f, 0.006f, 0.012f, 0.008f,
+     0.068f, 0.086f, 0.036f, 0.046f, 0.092f, 0.106f,
+     1.45f, 0.98f, 1.25f, 0.86f, -0.85f, -0.58f, 1.55f, 1.06f, -1.48f, -1.00f,
+     0.48f, 0.36f, 0.38f, 0.28f, 0.62f, 0.48f,
+     0.024f, 0.017f, 0.013f, 0.009f, 0.017f, 0.012f,
      0.60f, 0.40f, 0.040f, 0.022f},
-    // 3BA layered extra bones deliver soft, supple, natural weight without jelly-jiggle
+    // 3BA layered extra bones deliver fluid natural softness without endless post-jump wobble
     {"ExtraBreast1L", "ExtraBreast1R",
-     0.078f, 0.098f, 0.056f, 0.070f, 0.135f, 0.158f,
-     1.30f, 0.88f, 1.10f, 0.74f, -0.82f, -0.56f, 1.38f, 0.94f, -1.32f, -0.90f,
-     0.46f, 0.34f, 0.38f, 0.28f, 0.58f, 0.44f,
-     0.022f, 0.016f, 0.012f, 0.009f, 0.016f, 0.012f,
+     0.052f, 0.066f, 0.028f, 0.036f, 0.078f, 0.092f,
+     1.85f, 1.26f, 1.55f, 1.06f, -0.98f, -0.68f, 1.95f, 1.34f, -1.88f, -1.28f,
+     0.62f, 0.46f, 0.50f, 0.38f, 0.76f, 0.58f,
+     0.032f, 0.023f, 0.017f, 0.012f, 0.022f, 0.016f,
      0.75f, 0.50f, 0.036f, 0.020f},
     {"ExtraBreast2L", "ExtraBreast2R",
-     0.066f, 0.084f, 0.050f, 0.062f, 0.122f, 0.145f,
-     1.50f, 1.02f, 1.25f, 0.85f, -0.90f, -0.62f, 1.60f, 1.10f, -1.52f, -1.04f,
-     0.54f, 0.40f, 0.44f, 0.33f, 0.66f, 0.50f,
-     0.026f, 0.019f, 0.014f, 0.010f, 0.019f, 0.014f,
+     0.044f, 0.056f, 0.024f, 0.031f, 0.070f, 0.084f,
+     2.15f, 1.46f, 1.78f, 1.22f, -1.08f, -0.74f, 2.25f, 1.54f, -2.15f, -1.46f,
+     0.72f, 0.54f, 0.58f, 0.44f, 0.86f, 0.66f,
+     0.038f, 0.027f, 0.020f, 0.014f, 0.026f, 0.019f,
      0.85f, 0.55f, 0.055f, 0.032f},
     {"ExtraBreast3L", "ExtraBreast3R",
-     0.058f, 0.074f, 0.045f, 0.056f, 0.112f, 0.132f,
-     1.65f, 1.12f, 1.38f, 0.94f, -0.95f, -0.65f, 1.78f, 1.22f, -1.70f, -1.15f,
-     0.60f, 0.45f, 0.48f, 0.36f, 0.72f, 0.56f,
-     0.030f, 0.022f, 0.015f, 0.011f, 0.021f, 0.015f,
+     0.038f, 0.048f, 0.020f, 0.026f, 0.064f, 0.076f,
+     2.38f, 1.62f, 1.96f, 1.34f, -1.14f, -0.78f, 2.50f, 1.72f, -2.38f, -1.62f,
+     0.80f, 0.60f, 0.64f, 0.48f, 0.94f, 0.72f,
+     0.042f, 0.030f, 0.022f, 0.016f, 0.029f, 0.021f,
      0.95f, 0.60f, 0.070f, 0.040f},
 };
 
@@ -246,19 +262,19 @@ std::string BuildCbpcGravity(const Scales& sc, float regionMul) {
 std::string BuildCbpcButt(const Scales& sc, float regionMul) {
     const float kScale = sc.stiffness / Clamp(regionMul, 0.5f, 1.5f);
     const float oScale = sc.offset * Clamp(regionMul, 0.5f, 1.5f);
-    const float k100 = 0.068f * kScale, k0 = 0.086f * kScale;
-    const float k2_100 = 0.048f * kScale, k2_0 = 0.060f * kScale;
+    const float k100 = 0.046f * kScale, k0 = 0.058f * kScale;
+    const float k2_100 = 0.024f * kScale, k2_0 = 0.031f * kScale;
     const float gb100 = 0.045f * sc.gravity, gb0 = 0.022f * sc.gravity;
     std::ostringstream out;
     out << "# Soften the Body — Butt (Generated Live by MCM)\r\n\r\n";
     CbpcBlockParams bp{
         k100, k0, k2_100, k2_0,
-        0.118f * sc.damping, 0.138f * sc.damping,
-        1.9f * oScale, 1.2f * oScale, -1.9f * oScale, -1.2f * oScale,
-        2.0f * oScale, 1.25f * oScale, -1.5f * oScale, -1.0f * oScale,
-        2.0f * oScale, 1.3f * oScale, -1.9f * oScale, -1.25f * oScale,
-        0.56f, 0.42f, 0.68f, 0.50f, 0.68f, 0.52f,
-        0.022f, 0.015f, 0.015f, 0.010f, 0.016f, 0.011f,
+        0.068f * sc.damping, 0.080f * sc.damping,
+        2.4f * oScale, 1.55f * oScale, -2.4f * oScale, -1.55f * oScale,
+        2.5f * oScale, 1.60f * oScale, -1.8f * oScale, -1.20f * oScale,
+        2.5f * oScale, 1.65f * oScale, -2.4f * oScale, -1.55f * oScale,
+        0.74f, 0.56f, 0.86f, 0.64f, 0.88f, 0.66f,
+        0.030f, 0.021f, 0.020f, 0.014f, 0.022f, 0.015f,
         sc.timeStep, -0.8f, -0.5f,
         0.62f, 0.52f, 0.38f, 0.34f, 1.0f, false,
         true, gb100, gb0,
@@ -274,19 +290,19 @@ std::string BuildCbpcButt(const Scales& sc, float regionMul) {
 std::string BuildCbpcBelly(const Scales& sc, float regionMul) {
     const float kScale = sc.stiffness / Clamp(regionMul, 0.5f, 1.5f);
     const float oScale = sc.offset * Clamp(regionMul, 0.5f, 1.5f);
-    const float k100 = 0.076f * kScale, k0 = 0.096f * kScale;
-    const float k2_100 = 0.052f * kScale, k2_0 = 0.064f * kScale;
+    const float k100 = 0.052f * kScale, k0 = 0.066f * kScale;
+    const float k2_100 = 0.026f * kScale, k2_0 = 0.034f * kScale;
     const float gb100 = 0.025f * sc.gravity, gb0 = 0.012f * sc.gravity;
     std::ostringstream out;
     out << "# Soften the Body — Belly (Generated Live by MCM)\r\n\r\n";
     CbpcBlockParams bp{
         k100, k0, k2_100, k2_0,
-        0.128f * sc.damping, 0.148f * sc.damping,
-        1.2f * oScale, 0.8f * oScale, -1.2f * oScale, -0.8f * oScale,
-        1.7f * oScale, 1.1f * oScale, -1.0f * oScale, -0.7f * oScale,
-        1.3f * oScale, 0.85f * oScale, -1.3f * oScale, -0.85f * oScale,
-        0.32f, 0.22f, 0.52f, 0.36f, 0.44f, 0.30f,
-        0.016f, 0.011f, 0.011f, 0.007f, 0.011f, 0.007f,
+        0.074f * sc.damping, 0.086f * sc.damping,
+        1.5f * oScale, 1.0f * oScale, -1.5f * oScale, -1.0f * oScale,
+        2.1f * oScale, 1.4f * oScale, -1.2f * oScale, -0.8f * oScale,
+        1.6f * oScale, 1.05f * oScale, -1.6f * oScale, -1.05f * oScale,
+        0.44f, 0.32f, 0.68f, 0.48f, 0.58f, 0.42f,
+        0.022f, 0.015f, 0.014f, 0.009f, 0.014f, 0.009f,
         sc.timeStep, 0.0f, 0.0f,
         0.58f, 0.48f, 0.38f, 0.34f, 1.0f, true,
         true, gb100, gb0,
@@ -303,28 +319,28 @@ std::string BuildCbpcLeg(const Scales& sc, float regionMul) {
     std::ostringstream out;
     out << "# Soften the Body — Thighs & Calves (Generated Live by MCM)\r\n\r\n";
     CbpcBlockParams thigh{
-        0.082f * kScale, 0.104f * kScale,
-        0.054f * kScale, 0.068f * kScale,
-        0.132f * sc.damping, 0.152f * sc.damping,
-        1.4f * oScale, 0.9f * oScale, -1.4f * oScale, -0.9f * oScale,
-        1.6f * oScale, 1.0f * oScale, -1.3f * oScale, -0.85f * oScale,
-        1.4f * oScale, 0.9f * oScale, -1.4f * oScale, -0.9f * oScale,
-        0.45f, 0.32f, 0.52f, 0.36f, 0.46f, 0.32f,
-        0.015f, 0.010f, 0.012f, 0.008f, 0.012f, 0.008f,
+        0.056f * kScale, 0.072f * kScale,
+        0.028f * kScale, 0.036f * kScale,
+        0.076f * sc.damping, 0.088f * sc.damping,
+        1.8f * oScale, 1.15f * oScale, -1.8f * oScale, -1.15f * oScale,
+        2.0f * oScale, 1.30f * oScale, -1.6f * oScale, -1.05f * oScale,
+        1.8f * oScale, 1.15f * oScale, -1.8f * oScale, -1.15f * oScale,
+        0.58f, 0.42f, 0.68f, 0.48f, 0.60f, 0.44f,
+        0.020f, 0.014f, 0.015f, 0.010f, 0.015f, 0.010f,
         sc.timeStep, 0.0f, 0.0f, 0.52f, 0.42f,
     };
     for (const char* grp : {"LFrontThigh", "RFrontThigh", "LRearThigh", "RRearThigh"}) {
         AppendCbpcBlock(out, grp, thigh);
     }
     CbpcBlockParams calf{
-        0.096f * kScale, 0.120f * kScale,
-        0.060f * kScale, 0.074f * kScale,
-        0.145f * sc.damping, 0.165f * sc.damping,
-        0.9f * oScale, 0.6f * oScale, -0.9f * oScale, -0.6f * oScale,
-        1.1f * oScale, 0.7f * oScale, -0.9f * oScale, -0.6f * oScale,
-        0.9f * oScale, 0.6f * oScale, -0.9f * oScale, -0.6f * oScale,
-        0.32f, 0.22f, 0.38f, 0.26f, 0.34f, 0.24f,
-        0.010f, 0.006f, 0.008f, 0.005f, 0.008f, 0.005f,
+        0.068f * kScale, 0.086f * kScale,
+        0.032f * kScale, 0.042f * kScale,
+        0.084f * sc.damping, 0.096f * sc.damping,
+        1.2f * oScale, 0.8f * oScale, -1.2f * oScale, -0.8f * oScale,
+        1.4f * oScale, 0.9f * oScale, -1.1f * oScale, -0.75f * oScale,
+        1.2f * oScale, 0.8f * oScale, -1.2f * oScale, -0.8f * oScale,
+        0.42f, 0.30f, 0.50f, 0.35f, 0.44f, 0.32f,
+        0.014f, 0.009f, 0.010f, 0.007f, 0.010f, 0.007f,
         sc.timeStep, 0.0f, 0.0f, 0.48f, 0.38f,
     };
     for (const char* grp : {"LRearCalf", "RRearCalf"}) {
@@ -336,8 +352,8 @@ std::string BuildCbpcLeg(const Scales& sc, float regionMul) {
 std::string BuildBreastAmp(const Scales& sc, float breastMul) {
     std::ostringstream out;
     out << "# Soften the Body — Breast Amplitude (<100-wt> <0-wt>)\r\n";
-    const float w100 = Clamp(sc.ampW100 * breastMul, 0.45f, 1.80f);
-    const float w0 = Clamp(sc.ampW0 * breastMul, 0.35f, 1.60f);
+    const float w100 = Clamp(sc.ampW100 * breastMul, 0.40f, 2.00f);
+    const float w0 = Clamp(sc.ampW0 * breastMul, 0.30f, 1.80f);
     for (const char* grp : {
              "LBreast", "RBreast",
              "ExtraBreast1L", "ExtraBreast1R",
@@ -449,7 +465,7 @@ void AppendSmpBone(
         << "    <angularDamping>" << Fmt(ad) << "</angularDamping>\r\n"
         << "    <friction>0.35</friction>\r\n"
         << "    <rollingFriction>0.25</rollingFriction>\r\n"
-        << "    <restitution>0.02</restitution>\r\n"
+        << "    <restitution>0.03</restitution>\r\n"
         << "    <gravity-factor>" << Fmt(gf, 2) << "</gravity-factor>\r\n"
         << "  </bone>\r\n";
 }
@@ -506,11 +522,11 @@ std::string BuildFsmpXml(const Scales& sc, const PhysicsParams& p) {
         << "    <mass>0.0</mass>\r\n"
         << "    <inertia x=\"0\" y=\"0\" z=\"0\"/>\r\n"
         << "    <centerOfMassTransform><basis x=\"0\" y=\"0\" z=\"0\" w=\"1\"/><origin x=\"0\" y=\"0\" z=\"0\"/></centerOfMassTransform>\r\n"
-        << "    <linearDamping>0.60</linearDamping>\r\n"
-        << "    <angularDamping>0.65</angularDamping>\r\n"
+        << "    <linearDamping>0.32</linearDamping>\r\n"
+        << "    <angularDamping>0.36</angularDamping>\r\n"
         << "    <friction>0.35</friction>\r\n"
         << "    <rollingFriction>0.25</rollingFriction>\r\n"
-        << "    <restitution>0.02</restitution>\r\n"
+        << "    <restitution>0.03</restitution>\r\n"
         << "    <margin-multiplier>0.5</margin-multiplier>\r\n"
         << "  </bone-default>\r\n\r\n";
 
@@ -525,92 +541,92 @@ std::string BuildFsmpXml(const Scales& sc, const PhysicsParams& p) {
 
     for (const char* s : {"L", "R"}) {
         const std::string side(s);
-        AppendSmpBone(out, "NPC " + side + " Breast", 0.24f, 10.0f, Clamp(0.68f * d, 0.35f, 0.92f), Clamp(0.72f * d, 0.40f, 0.94f), Clamp(0.08f * g, 0.04f, 0.22f));
-        AppendSmpBone(out, "NPC " + side + " Breast01", 0.18f, 8.0f, Clamp(0.64f * d, 0.35f, 0.92f), Clamp(0.68f * d, 0.40f, 0.94f), Clamp(0.09f * g, 0.04f, 0.22f));
-        AppendSmpBone(out, "NPC " + side + " Breast02", 0.22f, 9.0f, Clamp(0.60f * d, 0.35f, 0.92f), Clamp(0.65f * d, 0.40f, 0.94f), Clamp(0.11f * g, 0.04f, 0.22f));
-        AppendSmpBone(out, "NPC " + side + " Breast03", 0.20f, 8.5f, Clamp(0.58f * d, 0.35f, 0.92f), Clamp(0.62f * d, 0.40f, 0.94f), Clamp(0.12f * g, 0.04f, 0.22f));
-        AppendSmpBone(out, "NPC " + side + " Butt", 0.36f, 14.0f, Clamp(0.66f * d, 0.40f, 0.94f), Clamp(0.70f * d, 0.45f, 0.95f), Clamp(0.10f * g, 0.03f, 0.18f));
-        AppendSmpBone(out, "NPC " + side + " FrontThigh", 0.28f, 12.0f, Clamp(0.72f * d, 0.40f, 0.94f), Clamp(0.74f * d, 0.45f, 0.95f), Clamp(0.07f * g, 0.03f, 0.18f));
-        AppendSmpBone(out, "NPC " + side + " RearThigh", 0.32f, 13.0f, Clamp(0.70f * d, 0.40f, 0.94f), Clamp(0.72f * d, 0.45f, 0.95f), Clamp(0.08f * g, 0.03f, 0.18f));
-        AppendSmpBone(out, "NPC " + side + " RearCalf", 0.20f, 10.0f, Clamp(0.74f * d, 0.40f, 0.94f), Clamp(0.76f * d, 0.45f, 0.95f), Clamp(0.05f * g, 0.03f, 0.18f));
+        AppendSmpBone(out, "NPC " + side + " Breast", 0.24f, 10.0f, Clamp(0.32f * d, 0.14f, 0.72f), Clamp(0.36f * d, 0.16f, 0.76f), Clamp(0.08f * g, 0.04f, 0.22f));
+        AppendSmpBone(out, "NPC " + side + " Breast01", 0.18f, 8.0f, Clamp(0.30f * d, 0.14f, 0.72f), Clamp(0.34f * d, 0.16f, 0.76f), Clamp(0.09f * g, 0.04f, 0.22f));
+        AppendSmpBone(out, "NPC " + side + " Breast02", 0.22f, 9.0f, Clamp(0.28f * d, 0.14f, 0.72f), Clamp(0.32f * d, 0.16f, 0.76f), Clamp(0.11f * g, 0.04f, 0.22f));
+        AppendSmpBone(out, "NPC " + side + " Breast03", 0.20f, 8.5f, Clamp(0.26f * d, 0.14f, 0.72f), Clamp(0.30f * d, 0.16f, 0.76f), Clamp(0.12f * g, 0.04f, 0.22f));
+        AppendSmpBone(out, "NPC " + side + " Butt", 0.36f, 14.0f, Clamp(0.32f * d, 0.16f, 0.76f), Clamp(0.36f * d, 0.18f, 0.80f), Clamp(0.10f * g, 0.03f, 0.18f));
+        AppendSmpBone(out, "NPC " + side + " FrontThigh", 0.28f, 12.0f, Clamp(0.35f * d, 0.16f, 0.76f), Clamp(0.38f * d, 0.18f, 0.80f), Clamp(0.07f * g, 0.03f, 0.18f));
+        AppendSmpBone(out, "NPC " + side + " RearThigh", 0.32f, 13.0f, Clamp(0.34f * d, 0.16f, 0.76f), Clamp(0.38f * d, 0.18f, 0.80f), Clamp(0.08f * g, 0.03f, 0.18f));
+        AppendSmpBone(out, "NPC " + side + " RearCalf", 0.20f, 10.0f, Clamp(0.38f * d, 0.16f, 0.76f), Clamp(0.42f * d, 0.18f, 0.80f), Clamp(0.05f * g, 0.03f, 0.18f));
     }
-    AppendSmpBone(out, "NPC Belly", 0.26f, 11.0f, Clamp(0.70f * d, 0.40f, 0.94f), Clamp(0.72f * d, 0.45f, 0.95f), Clamp(0.08f * g, 0.03f, 0.18f));
+    AppendSmpBone(out, "NPC Belly", 0.26f, 11.0f, Clamp(0.34f * d, 0.16f, 0.76f), Clamp(0.38f * d, 0.18f, 0.80f), Clamp(0.08f * g, 0.03f, 0.18f));
 
     for (const char* s : {"L", "R"}) {
         const std::string side(s);
         AppendSmpConstraint(
             out, "NPC " + side + " Breast", "NPC Spine2 [Spn2]",
-            -0.90f * bl, -0.65f * bl, -1.00f * bl,
-            0.90f * bl, 0.85f * bl, 0.95f * bl,
-            -0.08f * bl, -0.06f * bl, -0.06f * bl,
-            0.08f * bl, 0.06f * bl, 0.06f * bl,
-            230.0f * bk, 220.0f * bk, 210.0f * bk,
-            120.0f * bk, 110.0f * bk, 110.0f * bk,
-            22.0f * d, 21.0f * d, 20.0f * d,
-            13.5f * d, 12.5f * d, 12.5f * d);
+            -1.20f * bl, -0.80f * bl, -1.35f * bl,
+            1.20f * bl, 1.10f * bl, 1.25f * bl,
+            -0.11f * bl, -0.08f * bl, -0.08f * bl,
+            0.11f * bl, 0.08f * bl, 0.08f * bl,
+            175.0f * bk, 165.0f * bk, 155.0f * bk,
+            92.0f * bk, 85.0f * bk, 85.0f * bk,
+            6.8f * d, 6.5f * d, 6.2f * d,
+            4.6f * d, 4.3f * d, 4.3f * d);
 
-        const float sm[3] = {1.12f, 0.98f, 0.88f};
-        const float lm[3] = {0.85f, 1.00f, 1.10f};
+        const float sm[3] = {1.10f, 0.98f, 0.86f};
+        const float lm[3] = {0.88f, 1.00f, 1.12f};
         for (int i = 0; i < 3; ++i) {
             AppendSmpConstraint(
                 out, "NPC " + side + " Breast0" + std::to_string(i + 1), "NPC Spine2 [Spn2]",
-                -1.15f * bl * lm[i], -0.80f * bl * lm[i], -1.30f * bl * lm[i],
-                1.15f * bl * lm[i], 1.05f * bl * lm[i], 1.20f * bl * lm[i],
-                -0.10f * bl * lm[i], -0.08f * bl * lm[i], -0.09f * bl * lm[i],
-                0.10f * bl * lm[i], 0.08f * bl * lm[i], 0.09f * bl * lm[i],
-                155.0f * bk * sm[i], 148.0f * bk * sm[i], 140.0f * bk * sm[i],
-                86.0f * bk * sm[i], 80.0f * bk * sm[i], 80.0f * bk * sm[i],
-                16.5f * d, 15.8f * d, 15.2f * d,
-                10.5f * d, 9.8f * d, 9.8f * d);
+                -1.50f * bl * lm[i], -0.95f * bl * lm[i], -1.75f * bl * lm[i],
+                1.50f * bl * lm[i], 1.35f * bl * lm[i], 1.60f * bl * lm[i],
+                -0.14f * bl * lm[i], -0.10f * bl * lm[i], -0.11f * bl * lm[i],
+                0.14f * bl * lm[i], 0.10f * bl * lm[i], 0.11f * bl * lm[i],
+                125.0f * bk * sm[i], 118.0f * bk * sm[i], 110.0f * bk * sm[i],
+                68.0f * bk * sm[i], 62.0f * bk * sm[i], 62.0f * bk * sm[i],
+                5.4f * d, 5.2f * d, 5.0f * d,
+                3.8f * d, 3.5f * d, 3.5f * d);
         }
 
         AppendSmpConstraint(
             out, "NPC " + side + " Butt", "NPC Pelvis [Pelv]",
-            -1.35f * gl, -1.30f * gl, -1.45f * gl,
-            1.35f * gl, 1.35f * gl, 1.35f * gl,
-            -0.08f * gl, -0.06f * gl, -0.06f * gl,
-            0.08f * gl, 0.06f * gl, 0.06f * gl,
-            160.0f * gk, 150.0f * gk, 145.0f * gk,
-            88.0f * gk, 80.0f * gk, 80.0f * gk,
-            18.5f * d, 17.5f * d, 17.0f * d,
-            11.5f * d, 10.8f * d, 10.8f * d);
+            -1.70f * gl, -1.60f * gl, -1.80f * gl,
+            1.70f * gl, 1.70f * gl, 1.70f * gl,
+            -0.10f * gl, -0.08f * gl, -0.08f * gl,
+            0.10f * gl, 0.08f * gl, 0.08f * gl,
+            130.0f * gk, 122.0f * gk, 118.0f * gk,
+            72.0f * gk, 65.0f * gk, 65.0f * gk,
+            6.8f * d, 6.4f * d, 6.2f * d,
+            4.4f * d, 4.1f * d, 4.1f * d);
 
         const std::string thighParent = "NPC " + side + " Thigh [" + side + "Thg]";
         const std::string calfParent = "NPC " + side + " Calf [" + side + "Clf]";
         for (const char* reg : {"FrontThigh", "RearThigh"}) {
             AppendSmpConstraint(
                 out, "NPC " + side + " " + reg, thighParent,
-                -1.00f * ll, -1.10f * ll, -1.00f * ll,
-                1.00f * ll, 1.20f * ll, 1.00f * ll,
-                -0.05f * ll, -0.05f * ll, -0.05f * ll,
-                0.05f * ll, 0.05f * ll, 0.05f * ll,
-                175.0f * lk, 160.0f * lk, 168.0f * lk,
-                98.0f * lk, 92.0f * lk, 92.0f * lk,
-                20.0f * d, 18.8f * d, 19.4f * d,
-                12.2f * d, 11.5f * d, 11.5f * d);
+                -1.25f * ll, -1.35f * ll, -1.25f * ll,
+                1.25f * ll, 1.45f * ll, 1.25f * ll,
+                -0.06f * ll, -0.06f * ll, -0.06f * ll,
+                0.06f * ll, 0.06f * ll, 0.06f * ll,
+                145.0f * lk, 132.0f * lk, 138.0f * lk,
+                80.0f * lk, 74.0f * lk, 74.0f * lk,
+                6.8f * d, 6.4f * d, 6.6f * d,
+                4.5f * d, 4.2f * d, 4.2f * d);
         }
         AppendSmpConstraint(
             out, "NPC " + side + " RearCalf", calfParent,
-            -0.65f * ll, -0.85f * ll, -0.65f * ll,
-            0.65f * ll, 0.85f * ll, 0.65f * ll,
-            -0.03f * ll, -0.03f * ll, -0.03f * ll,
-            0.03f * ll, 0.03f * ll, 0.03f * ll,
-            200.0f * lk, 185.0f * lk, 192.0f * lk,
-            112.0f * lk, 105.0f * lk, 105.0f * lk,
-            22.0f * d, 20.8f * d, 21.4f * d,
-            13.5f * d, 12.8f * d, 12.8f * d);
+            -0.80f * ll, -1.00f * ll, -0.80f * ll,
+            0.80f * ll, 1.00f * ll, 0.80f * ll,
+            -0.04f * ll, -0.04f * ll, -0.04f * ll,
+            0.04f * ll, 0.04f * ll, 0.04f * ll,
+            165.0f * lk, 152.0f * lk, 158.0f * lk,
+            90.0f * lk, 84.0f * lk, 84.0f * lk,
+            6.4f * d, 6.0f * d, 6.2f * d,
+            4.3f * d, 4.0f * d, 4.0f * d);
     }
 
     AppendSmpConstraint(
         out, "NPC Belly", "NPC Pelvis [Pelv]",
-        -0.95f * al, -1.05f * al, -1.10f * al,
-        0.95f * al, 1.35f * al, 1.05f * al,
-        -0.06f * al, -0.05f * al, -0.05f * al,
-        0.06f * al, 0.05f * al, 0.05f * al,
-        165.0f * ak, 145.0f * ak, 155.0f * ak,
-        90.0f * ak, 82.0f * ak, 82.0f * ak,
-        19.0f * d, 17.8f * d, 18.2f * d,
-        11.8f * d, 11.0f * d, 11.0f * d);
+        -1.15f * al, -1.25f * al, -1.35f * al,
+        1.15f * al, 1.65f * al, 1.30f * al,
+        -0.08f * al, -0.06f * al, -0.06f * al,
+        0.08f * al, 0.06f * al, 0.06f * al,
+        132.0f * ak, 118.0f * ak, 125.0f * ak,
+        74.0f * ak, 68.0f * ak, 68.0f * ak,
+        6.2f * d, 5.8f * d, 6.0f * d,
+        4.2f * d, 3.9f * d, 3.9f * d);
 
     out << "\r\n  <per-triangle-shape name=\"3BA\">\r\n"
         << "    <margin>0.08</margin>\r\n"
@@ -647,15 +663,28 @@ WriteResult WriteAllPhysicsConfigs(const std::filesystem::path& dataDir, const P
     const auto pluginsDir = dataDir / "SKSE" / "Plugins";
     const auto smpDir = pluginsDir / "hdtSkinnedMeshConfigs";
 
+    const std::string cbpc3b = BuildCbpc3b(sc, params.breastScale);
+    const std::string cbpcGrav = BuildCbpcGravity(sc, params.breastScale);
+    const std::string cbpcButt = BuildCbpcButt(sc, params.buttScale);
+    const std::string cbpcBelly = BuildCbpcBelly(sc, params.bellyScale);
+    const std::string cbpcLeg = BuildCbpcLeg(sc, params.legScale);
+    const std::string breastAmp = BuildBreastAmp(sc, params.breastScale);
+    const std::string buttAmp = BuildButtAmp(sc, params.buttScale, params.bellyScale, params.legScale);
+    const std::string cbpcZZ =
+        "# Soften the Body — High-Priority Combined Override (sorts last in CBPC)\r\n\r\n" +
+        cbpc3b + "\r\n" + cbpcGrav + "\r\n" + cbpcButt + "\r\n" +
+        cbpcBelly + "\r\n" + cbpcLeg + "\r\n" + breastAmp + "\r\n" + buttAmp;
+
     std::string err;
     const std::vector<std::pair<std::filesystem::path, std::string>> files = {
-        {pluginsDir / "CBPConfig_3b.txt", BuildCbpc3b(sc, params.breastScale)},
-        {pluginsDir / "CBPConfig_3b_Gravity.txt", BuildCbpcGravity(sc, params.breastScale)},
-        {pluginsDir / "CBPConfig_butt.txt", BuildCbpcButt(sc, params.buttScale)},
-        {pluginsDir / "CBPConfig_belly.txt", BuildCbpcBelly(sc, params.bellyScale)},
-        {pluginsDir / "CBPConfig_leg.txt", BuildCbpcLeg(sc, params.legScale)},
-        {pluginsDir / "CBPConfig_BreastAmplitude.txt", BuildBreastAmp(sc, params.breastScale)},
-        {pluginsDir / "CBPConfig_ButtAmplitude.txt", BuildButtAmp(sc, params.buttScale, params.bellyScale, params.legScale)},
+        {pluginsDir / "CBPConfig_3b.txt", cbpc3b},
+        {pluginsDir / "CBPConfig_3b_Gravity.txt", cbpcGrav},
+        {pluginsDir / "CBPConfig_butt.txt", cbpcButt},
+        {pluginsDir / "CBPConfig_belly.txt", cbpcBelly},
+        {pluginsDir / "CBPConfig_leg.txt", cbpcLeg},
+        {pluginsDir / "CBPConfig_BreastAmplitude.txt", breastAmp},
+        {pluginsDir / "CBPConfig_ButtAmplitude.txt", buttAmp},
+        {pluginsDir / "CBPConfig_ZZ_SoftenTheBody.txt", cbpcZZ},
     };
 
     for (const auto& [path, text] : files) {
@@ -680,7 +709,8 @@ WriteResult WriteAllPhysicsConfigs(const std::filesystem::path& dataDir, const P
         }
     }
 
-    return {true, "Updated CBPC and Faster HDT-SMP configs."};
+    return {true, "Updated CBPC & FSMP configs (S:" + Fmt(params.softness, 1) +
+                  " B:" + Fmt(params.bounce, 1) + " D:" + Fmt(params.damping, 1) + ")."};
 }
 
 }  // namespace SoftenTheBody

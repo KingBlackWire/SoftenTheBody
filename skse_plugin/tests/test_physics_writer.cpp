@@ -34,6 +34,7 @@ int main() {
              "CBPConfig_leg.txt",
              "CBPConfig_BreastAmplitude.txt",
              "CBPConfig_ButtAmplitude.txt",
+             "CBPConfig_ZZ_SoftenTheBody.txt",
              "CBPCollisionConfig_Female.txt"}) {
         assert(std::filesystem::is_regular_file(plugins / f));
     }

@@ -34,7 +34,7 @@ Event OnSettingChange(String a_ID)
         Int preset = GetModSettingInt("iPreset:Main")
         if preset == 0
             ; Gentle Soft
-            _SetSliders(3.5, 4.0, 7.0, 4.0)
+            _SetSliders(3.5, 4.0, 6.5, 4.0)
         elseif preset == 1
             ; Plush Soft (Recommended)
             _SetSliders(6.0, 5.5, 5.0, 5.5)
@@ -118,9 +118,14 @@ Function _ApplySettingsInternal(Bool a_notify)
 
     if a_notify
         if ok
-            Debug.Notification("Soften the Body: Physics updated!")
+            String status = SoftenTheBodyNative.GetLastStatus()
+            if status != ""
+                Debug.Notification("Soften the Body: " + status)
+            else
+                Debug.Notification("Soften the Body: Physics updated & reloaded!")
+            endif
         else
-            Debug.Notification("Soften the Body: DLL missing or write error (check SKSE log).")
+            Debug.Notification("Soften the Body: DLL missing or write error (check SoftenTheBody.log).")
         endif
     endif
 EndFunction

@@ -94,7 +94,7 @@
           "id": "bReloadCBPC:Main",
           "text": "Auto-Reload CBPC",
           "type": "toggle",
-          "help": "Automatically runs 'cbp reload' when you apply or close this menu.",
+          "help": "Automatically runs 'cbpc reload' when you apply or close this menu.",
           "valueOptions": {
             "sourceType": "ModSettingBool"
           }

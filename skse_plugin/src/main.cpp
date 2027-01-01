@@ -42,6 +42,18 @@ void RunConsoleCommandOnMainThread(std::string cmd) {
     });
 }
 
+std::filesystem::path ResolveDataDir() {
+    const auto exePath = std::filesystem::path(REL::Module::get().filePath());
+    if (!exePath.empty() && exePath.has_parent_path()) {
+        const auto candidate = exePath.parent_path() / "Data";
+        std::error_code ec;
+        if (std::filesystem::exists(candidate, ec)) {
+            return candidate;
+        }
+    }
+    return std::filesystem::path("Data");
+}
+
 bool PapyrusApplyPhysics(
     RE::StaticFunctionTag*,
     std::int32_t a_presetIndex,
@@ -70,9 +82,9 @@ bool PapyrusApplyPhysics(
     params.ostimCollisions = a_ostimCollisions;
     params.bellyBulgeSpeed = a_bellyBulgeSpeed;
 
-    // Skyrim's working directory is the game root, so "Data" maps straight through
-    // MO2's USVFS or Vortex deployment to the live SKSE/Plugins folder.
-    const auto result = SoftenTheBody::WriteAllPhysicsConfigs(std::filesystem::path("Data"), params);
+    const auto dataDir = ResolveDataDir();
+    SKSE::log::info("Writing physics configs to: {}", dataDir.string());
+    const auto result = SoftenTheBody::WriteAllPhysicsConfigs(dataDir, params);
     SetLastStatus(result.message);
 
     if (!result.ok) {
@@ -84,7 +96,7 @@ bool PapyrusApplyPhysics(
                     a_presetIndex, a_softness, a_bounce, a_damping, a_gravity);
 
     if (a_reloadCBPC) {
-        RunConsoleCommandOnMainThread("cbp reload");
+        RunConsoleCommandOnMainThread("cbpc reload");
     }
     if (a_reloadFSMP) {
         RunConsoleCommandOnMainThread("smp reset");

@@ -75,19 +75,19 @@ PRESETS: list[SoftnessProfile] = [
         folder_cbpc="01_CBPC_GentleSoft",
         folder_fsmp="05_FSMP_GentleSoft",
         summary=(
-            "Natural, realistic softness with quick, composed settling after walking "
-            "or jumping. Ideal for realistic gameplay and fitted armor."
+            "Natural, subtle softness that moves smoothly when walking or running "
+            "and settles cleanly on landing without extra bounce."
         ),
-        stiffness_scale=1.22,
-        damping_scale=1.25,
-        offset_scale=0.80,
-        gravity_scale=0.75,
-        amplitude_w0=0.58,
-        amplitude_w100=0.74,
-        timestep=0.76,
-        smp_stiffness_scale=1.25,
-        smp_damping_scale=1.25,
-        smp_limit_scale=0.80,
+        stiffness_scale=1.30,
+        damping_scale=1.18,
+        offset_scale=0.85,
+        gravity_scale=0.80,
+        amplitude_w0=0.72,
+        amplitude_w100=0.86,
+        timestep=0.85,
+        smp_stiffness_scale=1.28,
+        smp_damping_scale=1.18,
+        smp_limit_scale=0.85,
     ),
     SoftnessProfile(
         key="plush",
@@ -95,16 +95,16 @@ PRESETS: list[SoftnessProfile] = [
         folder_cbpc="02_CBPC_PlushSoft",
         folder_fsmp="06_FSMP_PlushSoft",
         summary=(
-            "Supple, weighty full-body softness that cushions smoothly on landing "
-            "and settles naturally without exaggerated jelly-jiggle."
+            "Supple, fluid full-body softness that responds naturally to every step "
+            "and cushions smoothly on jump landings in 1-1.5 settles."
         ),
         stiffness_scale=1.00,
         damping_scale=1.00,
         offset_scale=1.00,
         gravity_scale=1.00,
-        amplitude_w0=0.70,
-        amplitude_w100=0.88,
-        timestep=0.72,
+        amplitude_w0=0.86,
+        amplitude_w100=1.02,
+        timestep=0.82,
         smp_stiffness_scale=1.00,
         smp_damping_scale=1.00,
         smp_limit_scale=1.00,
@@ -115,19 +115,19 @@ PRESETS: list[SoftnessProfile] = [
         folder_cbpc="03_CBPC_UltraSoft",
         folder_fsmp="07_FSMP_UltraSoft",
         summary=(
-            "Deep, plush, slow-settling softness with wider travel and responsive "
-            "touch—damped cleanly to prevent frantic bouncing after jumps."
+            "Deep, plush, generous softness with wider motion and lively flow—"
+            "still cleanly damped so landing never turns into frantic jelly-jiggle."
         ),
-        stiffness_scale=0.78,
-        damping_scale=0.88,
-        offset_scale=1.18,
-        gravity_scale=1.15,
-        amplitude_w0=0.82,
-        amplitude_w100=1.02,
-        timestep=0.68,
-        smp_stiffness_scale=0.78,
-        smp_damping_scale=0.88,
-        smp_limit_scale=1.15,
+        stiffness_scale=0.72,
+        damping_scale=0.82,
+        offset_scale=1.20,
+        gravity_scale=1.18,
+        amplitude_w0=1.04,
+        amplitude_w100=1.22,
+        timestep=0.78,
+        smp_stiffness_scale=0.74,
+        smp_damping_scale=0.84,
+        smp_limit_scale=1.18,
     ),
 ]
 
@@ -143,20 +143,23 @@ def fmt(val: float, digits: int = 3) -> str:
 def build_custom_profile(
     softness: float, bounce: float, damping: float, gravity: float
 ) -> SoftnessProfile:
-    """Convert beginner-friendly 1..10 sliders into safe physics multipliers."""
+    """Convert beginner-friendly 1..10 sliders into wide, responsive physics multipliers.
+
+    Centered so Plush Soft defaults (Softness=6.0, Bounce=5.5, Damping=5.0, Gravity=5.5)
+    map cleanly to 1.00 baseline scales.
+    """
     s = clamp(softness, 1.0, 10.0)
     b = clamp(bounce, 1.0, 10.0)
     d = clamp(damping, 1.0, 10.0)
     g = clamp(gravity, 1.0, 10.0)
 
-    # Softness 5 -> 1.0; 1 -> 1.48 (firm); 10 -> 0.62 (very soft)
-    stiffness_scale = clamp(1.55 - 0.095 * s, 0.58, 1.60)
-    damping_scale = clamp(0.65 + 0.07 * d, 0.65, 1.45)
-    offset_scale = clamp(0.65 + 0.07 * b, 0.65, 1.35)
-    gravity_scale = clamp(0.45 + 0.11 * g, 0.45, 1.55)
-    amp_w0 = clamp(0.46 + 0.044 * b, 0.45, 0.95)
-    amp_w100 = clamp(0.60 + 0.052 * b, 0.58, 1.15)
-    timestep = clamp(0.82 - 0.016 * s, 0.64, 0.82)
+    stiffness_scale = clamp(1.0 + (6.0 - s) * 0.125, 0.50, 1.85)
+    damping_scale = clamp(1.0 + (d - 5.0) * 0.125, 0.50, 1.70)
+    offset_scale = clamp(1.0 + (b - 5.5) * 0.10, 0.55, 1.50)
+    gravity_scale = clamp(1.0 + (g - 5.5) * 0.13, 0.35, 1.65)
+    amp_w0 = clamp(0.86 + (b - 5.5) * 0.09, 0.45, 1.30)
+    amp_w100 = clamp(1.02 + (b - 5.5) * 0.10, 0.55, 1.50)
+    timestep = clamp(0.82 + (6.0 - s) * 0.015, 0.74, 0.90)
 
     return SoftnessProfile(
         key="custom",
@@ -207,7 +210,7 @@ def cbpc_header(filename: str, profile: SoftnessProfile, notes: str) -> str:
         f"#   Skyrim smoothly blends between them based on each NPC's weight.\n"
         f"#\n"
         f"# LIVE TUNING TIP:\n"
-        f"#   Edit numbers, save, then open Skyrim console (~) and run: cbp reload\n"
+        f"#   Edit numbers, save, then open Skyrim console (~) and run: cbpc reload\n"
         f"#######################################################################\n\n"
     )
 
@@ -295,70 +298,70 @@ def cbpc_block(
 
 
 def _breast_cbpc_specs(p: SoftnessProfile):
-    """Shared calibrated breast spring specs (100-wt, 0-wt) tuned for natural weighty settling."""
+    """Shared calibrated breast spring specs (100-wt, 0-wt): lively soft motion, 1-1.5 clean jump settles."""
     ks = p.stiffness_scale
     ds = p.damping_scale
     os_ = p.offset_scale
-    # Supportive root bones (LBreast / RBreast) absorb landing impact cleanly without prolonged oscillation
+    # Supportive root bones (LBreast / RBreast): supple give with clean, smooth settling
     root = (
         ("LBreast", "RBreast"),
-        (0.105 * ks, 0.130 * ks),   # stiffness (100-wt, 0-wt)
-        (0.072 * ks, 0.088 * ks),   # stiffness2 (cushions high-velocity jump landings)
-        (0.165 * ds, 0.190 * ds),   # high natural damping -> 1 smooth settle after jumping
-        (1.05 * os_, 0.70 * os_),   # Xmax
-        (0.90 * os_, 0.62 * os_),   # Ymax (forward)
-        (-0.70 * os_, -0.48 * os_), # Ymin (inward — prevents ribcage collapse)
-        (1.10 * os_, 0.75 * os_),   # Zmax (up)
-        (-1.05 * os_, -0.70 * os_), # Zmin (down)
-        (0.32, 0.24), (0.26, 0.19), (0.42, 0.32),
-        (0.016, 0.011), (0.009, 0.006), (0.012, 0.008),
+        (0.068 * ks, 0.086 * ks),   # stiffness (100-wt, 0-wt)
+        (0.036 * ks, 0.046 * ks),   # stiffness2 (soft progressive cushion on landing)
+        (0.092 * ds, 0.106 * ds),   # calibrated natural damping (zeta ~0.55)
+        (1.45 * os_, 0.98 * os_),   # Xmax
+        (1.25 * os_, 0.86 * os_),   # Ymax (forward)
+        (-0.85 * os_, -0.58 * os_), # Ymin (inward — prevents ribcage collapse)
+        (1.55 * os_, 1.06 * os_),   # Zmax (up)
+        (-1.48 * os_, -1.00 * os_), # Zmin (down)
+        (0.48, 0.36), (0.38, 0.28), (0.62, 0.48),
+        (0.024, 0.017), (0.013, 0.009), (0.017, 0.012),
         (0.60, 0.40),
         (0.040, 0.022),             # gentle gravityBias (100-wt, 0-wt)
     )
-    # 3BA layered extra bones deliver soft, supple, natural weight without jelly-jiggle
+    # 3BA layered extra bones deliver soft, fluid, natural weight without endless post-jump wobble
     extras = [
         (
             ("ExtraBreast1L", "ExtraBreast1R"),
-            (0.078 * ks, 0.098 * ks),
-            (0.056 * ks, 0.070 * ks),
-            (0.135 * ds, 0.158 * ds),
-            (1.30 * os_, 0.88 * os_),
-            (1.10 * os_, 0.74 * os_),
-            (-0.82 * os_, -0.56 * os_),
-            (1.38 * os_, 0.94 * os_),
-            (-1.32 * os_, -0.90 * os_),
-            (0.46, 0.34), (0.38, 0.28), (0.58, 0.44),
-            (0.022, 0.016), (0.012, 0.009), (0.016, 0.012),
+            (0.052 * ks, 0.066 * ks),
+            (0.028 * ks, 0.036 * ks),
+            (0.078 * ds, 0.092 * ds),
+            (1.85 * os_, 1.26 * os_),
+            (1.55 * os_, 1.06 * os_),
+            (-0.98 * os_, -0.68 * os_),
+            (1.95 * os_, 1.34 * os_),
+            (-1.88 * os_, -1.28 * os_),
+            (0.62, 0.46), (0.50, 0.38), (0.76, 0.58),
+            (0.032, 0.023), (0.017, 0.012), (0.022, 0.016),
             (0.75, 0.50),
             (0.036, 0.020),
         ),
         (
             ("ExtraBreast2L", "ExtraBreast2R"),
-            (0.066 * ks, 0.084 * ks),
-            (0.050 * ks, 0.062 * ks),
-            (0.122 * ds, 0.145 * ds),
-            (1.50 * os_, 1.02 * os_),
-            (1.25 * os_, 0.85 * os_),
-            (-0.90 * os_, -0.62 * os_),
-            (1.60 * os_, 1.10 * os_),
-            (-1.52 * os_, -1.04 * os_),
-            (0.54, 0.40), (0.44, 0.33), (0.66, 0.50),
-            (0.026, 0.019), (0.014, 0.010), (0.019, 0.014),
+            (0.044 * ks, 0.056 * ks),
+            (0.024 * ks, 0.031 * ks),
+            (0.070 * ds, 0.084 * ds),
+            (2.15 * os_, 1.46 * os_),
+            (1.78 * os_, 1.22 * os_),
+            (-1.08 * os_, -0.74 * os_),
+            (2.25 * os_, 1.54 * os_),
+            (-2.15 * os_, -1.46 * os_),
+            (0.72, 0.54), (0.58, 0.44), (0.86, 0.66),
+            (0.038, 0.027), (0.020, 0.014), (0.026, 0.019),
             (0.85, 0.55),
             (0.055, 0.032),
         ),
         (
             ("ExtraBreast3L", "ExtraBreast3R"),
-            (0.058 * ks, 0.074 * ks),
-            (0.045 * ks, 0.056 * ks),
-            (0.112 * ds, 0.132 * ds),
-            (1.65 * os_, 1.12 * os_),
-            (1.38 * os_, 0.94 * os_),
-            (-0.95 * os_, -0.65 * os_),
-            (1.78 * os_, 1.22 * os_),
-            (-1.70 * os_, -1.15 * os_),
-            (0.60, 0.45), (0.48, 0.36), (0.72, 0.56),
-            (0.030, 0.022), (0.015, 0.011), (0.021, 0.015),
+            (0.038 * ks, 0.048 * ks),
+            (0.020 * ks, 0.026 * ks),
+            (0.064 * ds, 0.076 * ds),
+            (2.38 * os_, 1.62 * os_),
+            (1.96 * os_, 1.34 * os_),
+            (-1.14 * os_, -0.78 * os_),
+            (2.50 * os_, 1.72 * os_),
+            (-2.38 * os_, -1.62 * os_),
+            (0.80, 0.60), (0.64, 0.48), (0.94, 0.72),
+            (0.042, 0.030), (0.022, 0.016), (0.029, 0.021),
             (0.95, 0.60),
             (0.070, 0.040),
         ),
@@ -371,9 +374,9 @@ def generate_cbpc_3b(p: SoftnessProfile) -> str:
     out = cbpc_header(
         "CBPConfig_3b.txt",
         p,
-        "Calibrated CBBE 3BA primary + 3 extra breast bones: weighty soft settle with zero jelly-jiggle.",
+        "Calibrated CBBE 3BA primary + 3 extra breast bones: fluid soft motion with clean settle.",
     )
-    out += "# Set Tuning.rate to 60 only while actively live-tuning; keep 0 for play.\n"
+    out += "# Set Tuning.rate to 60 only while actively live-tuning; keep 0 for play (MCM runs 'cbpc reload').\n"
     out += "Tuning.rate 0\n\n"
 
     for (
@@ -437,8 +440,8 @@ def generate_cbpc_butt(p: SoftnessProfile) -> str:
         p,
         "Full soft-tissue glute bounce & cushiony impact absorption for LButt/RButt.",
     )
-    k = (0.068 * p.stiffness_scale, 0.086 * p.stiffness_scale)
-    k2 = (0.048 * p.stiffness_scale, 0.060 * p.stiffness_scale)
+    k = (0.046 * p.stiffness_scale, 0.058 * p.stiffness_scale)
+    k2 = (0.024 * p.stiffness_scale, 0.031 * p.stiffness_scale)
     gb = (0.045 * p.gravity_scale, 0.022 * p.gravity_scale)
     gc = (
         solve_gravity_correction(k[0], k2[0], gb[0], 0.95),
@@ -449,19 +452,19 @@ def generate_cbpc_butt(p: SoftnessProfile) -> str:
             grp,
             stiffness=k,
             stiffness2=k2,
-            damping=(0.118 * p.damping_scale, 0.138 * p.damping_scale),
-            max_x=(1.9 * p.offset_scale, 1.2 * p.offset_scale),
-            min_x=(-1.9 * p.offset_scale, -1.2 * p.offset_scale),
-            max_y=(2.0 * p.offset_scale, 1.25 * p.offset_scale),
-            min_y=(-1.5 * p.offset_scale, -1.0 * p.offset_scale),
-            max_z=(2.0 * p.offset_scale, 1.3 * p.offset_scale),
-            min_z=(-1.9 * p.offset_scale, -1.25 * p.offset_scale),
-            lin_x=(0.56, 0.42),
-            lin_y=(0.68, 0.50),
-            lin_z=(0.68, 0.52),
-            rot_x=(0.022, 0.015),
-            rot_y=(0.015, 0.010),
-            rot_z=(0.016, 0.011),
+            damping=(0.068 * p.damping_scale, 0.080 * p.damping_scale),
+            max_x=(2.4 * p.offset_scale, 1.55 * p.offset_scale),
+            min_x=(-2.4 * p.offset_scale, -1.55 * p.offset_scale),
+            max_y=(2.5 * p.offset_scale, 1.60 * p.offset_scale),
+            min_y=(-1.8 * p.offset_scale, -1.20 * p.offset_scale),
+            max_z=(2.5 * p.offset_scale, 1.65 * p.offset_scale),
+            min_z=(-2.4 * p.offset_scale, -1.55 * p.offset_scale),
+            lin_x=(0.74, 0.56),
+            lin_y=(0.86, 0.64),
+            lin_z=(0.88, 0.66),
+            rot_x=(0.030, 0.021),
+            rot_y=(0.020, 0.014),
+            rot_z=(0.022, 0.015),
             timetick=4.0,
             timestep=p.timestep,
             cog_y=(-0.8, -0.5),
@@ -480,8 +483,8 @@ def generate_cbpc_belly(p: SoftnessProfile) -> str:
         p,
         "Soft abdomen physics with smooth damping for walking, jumping, and OStim scenes.",
     )
-    k = (0.076 * p.stiffness_scale, 0.096 * p.stiffness_scale)
-    k2 = (0.052 * p.stiffness_scale, 0.064 * p.stiffness_scale)
+    k = (0.052 * p.stiffness_scale, 0.066 * p.stiffness_scale)
+    k2 = (0.026 * p.stiffness_scale, 0.034 * p.stiffness_scale)
     gb = (0.025 * p.gravity_scale, 0.012 * p.gravity_scale)
     gc = (
         solve_gravity_correction(k[0], k2[0], gb[0], 0.95),
@@ -491,19 +494,19 @@ def generate_cbpc_belly(p: SoftnessProfile) -> str:
         "Belly",
         stiffness=k,
         stiffness2=k2,
-        damping=(0.128 * p.damping_scale, 0.148 * p.damping_scale),
-        max_x=(1.2 * p.offset_scale, 0.8 * p.offset_scale),
-        min_x=(-1.2 * p.offset_scale, -0.8 * p.offset_scale),
-        max_y=(1.7 * p.offset_scale, 1.1 * p.offset_scale),
-        min_y=(-1.0 * p.offset_scale, -0.7 * p.offset_scale),
-        max_z=(1.3 * p.offset_scale, 0.85 * p.offset_scale),
-        min_z=(-1.3 * p.offset_scale, -0.85 * p.offset_scale),
-        lin_x=(0.32, 0.22),
-        lin_y=(0.52, 0.36),
-        lin_z=(0.44, 0.30),
-        rot_x=(0.016, 0.011),
-        rot_y=(0.011, 0.007),
-        rot_z=(0.011, 0.007),
+        damping=(0.074 * p.damping_scale, 0.086 * p.damping_scale),
+        max_x=(1.5 * p.offset_scale, 1.0 * p.offset_scale),
+        min_x=(-1.5 * p.offset_scale, -1.0 * p.offset_scale),
+        max_y=(2.1 * p.offset_scale, 1.4 * p.offset_scale),
+        min_y=(-1.2 * p.offset_scale, -0.8 * p.offset_scale),
+        max_z=(1.6 * p.offset_scale, 1.05 * p.offset_scale),
+        min_z=(-1.6 * p.offset_scale, -1.05 * p.offset_scale),
+        lin_x=(0.44, 0.32),
+        lin_y=(0.68, 0.48),
+        lin_z=(0.58, 0.42),
+        rot_x=(0.022, 0.015),
+        rot_y=(0.014, 0.009),
+        rot_z=(0.014, 0.009),
         timetick=4.0,
         timestep=p.timestep,
         grav_bias=gb,
@@ -525,21 +528,21 @@ def generate_cbpc_leg(p: SoftnessProfile) -> str:
     for grp in ("LFrontThigh", "RFrontThigh", "LRearThigh", "RRearThigh"):
         out += cbpc_block(
             grp,
-            stiffness=(0.082 * p.stiffness_scale, 0.104 * p.stiffness_scale),
-            stiffness2=(0.054 * p.stiffness_scale, 0.068 * p.stiffness_scale),
-            damping=(0.132 * p.damping_scale, 0.152 * p.damping_scale),
-            max_x=(1.4 * p.offset_scale, 0.9 * p.offset_scale),
-            min_x=(-1.4 * p.offset_scale, -0.9 * p.offset_scale),
-            max_y=(1.6 * p.offset_scale, 1.0 * p.offset_scale),
-            min_y=(-1.3 * p.offset_scale, -0.85 * p.offset_scale),
-            max_z=(1.4 * p.offset_scale, 0.9 * p.offset_scale),
-            min_z=(-1.4 * p.offset_scale, -0.9 * p.offset_scale),
-            lin_x=(0.45, 0.32),
-            lin_y=(0.52, 0.36),
-            lin_z=(0.46, 0.32),
-            rot_x=(0.015, 0.010),
-            rot_y=(0.012, 0.008),
-            rot_z=(0.012, 0.008),
+            stiffness=(0.056 * p.stiffness_scale, 0.072 * p.stiffness_scale),
+            stiffness2=(0.028 * p.stiffness_scale, 0.036 * p.stiffness_scale),
+            damping=(0.076 * p.damping_scale, 0.088 * p.damping_scale),
+            max_x=(1.8 * p.offset_scale, 1.15 * p.offset_scale),
+            min_x=(-1.8 * p.offset_scale, -1.15 * p.offset_scale),
+            max_y=(2.0 * p.offset_scale, 1.30 * p.offset_scale),
+            min_y=(-1.6 * p.offset_scale, -1.05 * p.offset_scale),
+            max_z=(1.8 * p.offset_scale, 1.15 * p.offset_scale),
+            min_z=(-1.8 * p.offset_scale, -1.15 * p.offset_scale),
+            lin_x=(0.58, 0.42),
+            lin_y=(0.68, 0.48),
+            lin_z=(0.60, 0.44),
+            rot_x=(0.020, 0.014),
+            rot_y=(0.015, 0.010),
+            rot_z=(0.015, 0.010),
             timetick=4.0,
             timestep=p.timestep,
             col_mul=(0.52, 0.42),
@@ -548,21 +551,21 @@ def generate_cbpc_leg(p: SoftnessProfile) -> str:
     for grp in ("LRearCalf", "RRearCalf"):
         out += cbpc_block(
             grp,
-            stiffness=(0.096 * p.stiffness_scale, 0.120 * p.stiffness_scale),
-            stiffness2=(0.060 * p.stiffness_scale, 0.074 * p.stiffness_scale),
-            damping=(0.145 * p.damping_scale, 0.165 * p.damping_scale),
-            max_x=(0.9 * p.offset_scale, 0.6 * p.offset_scale),
-            min_x=(-0.9 * p.offset_scale, -0.6 * p.offset_scale),
-            max_y=(1.1 * p.offset_scale, 0.7 * p.offset_scale),
-            min_y=(-0.9 * p.offset_scale, -0.6 * p.offset_scale),
-            max_z=(0.9 * p.offset_scale, 0.6 * p.offset_scale),
-            min_z=(-0.9 * p.offset_scale, -0.6 * p.offset_scale),
-            lin_x=(0.32, 0.22),
-            lin_y=(0.38, 0.26),
-            lin_z=(0.34, 0.24),
-            rot_x=(0.010, 0.006),
-            rot_y=(0.008, 0.005),
-            rot_z=(0.008, 0.005),
+            stiffness=(0.068 * p.stiffness_scale, 0.086 * p.stiffness_scale),
+            stiffness2=(0.032 * p.stiffness_scale, 0.042 * p.stiffness_scale),
+            damping=(0.084 * p.damping_scale, 0.096 * p.damping_scale),
+            max_x=(1.2 * p.offset_scale, 0.8 * p.offset_scale),
+            min_x=(-1.2 * p.offset_scale, -0.8 * p.offset_scale),
+            max_y=(1.4 * p.offset_scale, 0.9 * p.offset_scale),
+            min_y=(-1.1 * p.offset_scale, -0.75 * p.offset_scale),
+            max_z=(1.2 * p.offset_scale, 0.8 * p.offset_scale),
+            min_z=(-1.2 * p.offset_scale, -0.8 * p.offset_scale),
+            lin_x=(0.42, 0.30),
+            lin_y=(0.50, 0.35),
+            lin_z=(0.44, 0.32),
+            rot_x=(0.014, 0.009),
+            rot_y=(0.010, 0.007),
+            rot_z=(0.010, 0.007),
             timetick=4.0,
             timestep=p.timestep,
             col_mul=(0.48, 0.38),
@@ -931,7 +934,7 @@ def smp_bone_xml(
         f"    <angularDamping>{fmt(ang_damp, 3)}</angularDamping>\n"
         f"    <friction>0.35</friction>\n"
         f"    <rollingFriction>0.25</rollingFriction>\n"
-        f"    <restitution>0.02</restitution>\n"
+        f"    <restitution>0.03</restitution>\n"
         f"    <gravity-factor>{fmt(grav_factor, 2)}</gravity-factor>\n"
         f"  </bone>\n"
     )
@@ -1013,11 +1016,11 @@ def generate_fsmp_xml(p: SoftnessProfile) -> str:
         '      <basis x="0" y="0" z="0" w="1"/>\n',
         '      <origin x="0" y="0" z="0"/>\n',
         "    </centerOfMassTransform>\n",
-        "    <linearDamping>0.60</linearDamping>\n",
-        "    <angularDamping>0.65</angularDamping>\n",
+        "    <linearDamping>0.32</linearDamping>\n",
+        "    <angularDamping>0.36</angularDamping>\n",
         "    <friction>0.35</friction>\n",
         "    <rollingFriction>0.25</rollingFriction>\n",
-        "    <restitution>0.02</restitution>\n",
+        "    <restitution>0.03</restitution>\n",
         "    <margin-multiplier>0.5</margin-multiplier>\n",
         "  </bone-default>\n\n",
         "  <!-- Kinematic anchor bones (follow animations, drive soft tissue) -->\n",
@@ -1025,34 +1028,34 @@ def generate_fsmp_xml(p: SoftnessProfile) -> str:
     for b in kinematic_bones:
         parts.append(f'  <bone name="{b}"/>\n')
 
-    parts.append("\n  <!-- Dynamic soft-body bones: 3BA Layered Breasts (weighty damping, zero jelly wobble) -->\n")
+    parts.append("\n  <!-- Dynamic soft-body bones: 3BA Layered Breasts (Bullet zeta ~0.52: fluid soft motion + clean settle) -->\n")
     breast_specs = [
-        ("NPC L Breast", 0.24, 10.0, 0.68, 0.72, 0.08 * g),
-        ("NPC R Breast", 0.24, 10.0, 0.68, 0.72, 0.08 * g),
-        ("NPC L Breast01", 0.18, 8.0, 0.64, 0.68, 0.09 * g),
-        ("NPC R Breast01", 0.18, 8.0, 0.64, 0.68, 0.09 * g),
-        ("NPC L Breast02", 0.22, 9.0, 0.60, 0.65, 0.11 * g),
-        ("NPC R Breast02", 0.22, 9.0, 0.60, 0.65, 0.11 * g),
-        ("NPC L Breast03", 0.20, 8.5, 0.58, 0.62, 0.12 * g),
-        ("NPC R Breast03", 0.20, 8.5, 0.58, 0.62, 0.12 * g),
+        ("NPC L Breast", 0.24, 10.0, 0.32, 0.36, 0.08 * g),
+        ("NPC R Breast", 0.24, 10.0, 0.32, 0.36, 0.08 * g),
+        ("NPC L Breast01", 0.18, 8.0, 0.30, 0.34, 0.09 * g),
+        ("NPC R Breast01", 0.18, 8.0, 0.30, 0.34, 0.09 * g),
+        ("NPC L Breast02", 0.22, 9.0, 0.28, 0.32, 0.11 * g),
+        ("NPC R Breast02", 0.22, 9.0, 0.28, 0.32, 0.11 * g),
+        ("NPC L Breast03", 0.20, 8.5, 0.26, 0.30, 0.12 * g),
+        ("NPC R Breast03", 0.20, 8.5, 0.26, 0.30, 0.12 * g),
     ]
     for name, mass, inertia, ld, ad, gf in breast_specs:
-        parts.append(smp_bone_xml(name, mass, inertia, clamp(ld * d, 0.35, 0.92), clamp(ad * d, 0.40, 0.94), clamp(gf, 0.04, 0.22)))
+        parts.append(smp_bone_xml(name, mass, inertia, clamp(ld * d, 0.14, 0.72), clamp(ad * d, 0.16, 0.76), clamp(gf, 0.04, 0.22)))
 
     parts.append("\n  <!-- Dynamic soft-body bones: Butt, Belly, Thighs & Calves -->\n")
     body_specs = [
-        ("NPC L Butt", 0.36, 14.0, 0.66, 0.70, 0.10 * g),
-        ("NPC R Butt", 0.36, 14.0, 0.66, 0.70, 0.10 * g),
-        ("NPC Belly", 0.26, 11.0, 0.70, 0.72, 0.08 * g),
-        ("NPC L FrontThigh", 0.28, 12.0, 0.72, 0.74, 0.07 * g),
-        ("NPC R FrontThigh", 0.28, 12.0, 0.72, 0.74, 0.07 * g),
-        ("NPC L RearThigh", 0.32, 13.0, 0.70, 0.72, 0.08 * g),
-        ("NPC R RearThigh", 0.32, 13.0, 0.70, 0.72, 0.08 * g),
-        ("NPC L RearCalf", 0.20, 10.0, 0.74, 0.76, 0.05 * g),
-        ("NPC R RearCalf", 0.20, 10.0, 0.74, 0.76, 0.05 * g),
+        ("NPC L Butt", 0.36, 14.0, 0.32, 0.36, 0.10 * g),
+        ("NPC R Butt", 0.36, 14.0, 0.32, 0.36, 0.10 * g),
+        ("NPC Belly", 0.26, 11.0, 0.34, 0.38, 0.08 * g),
+        ("NPC L FrontThigh", 0.28, 12.0, 0.35, 0.38, 0.07 * g),
+        ("NPC R FrontThigh", 0.28, 12.0, 0.35, 0.38, 0.07 * g),
+        ("NPC L RearThigh", 0.32, 13.0, 0.34, 0.38, 0.08 * g),
+        ("NPC R RearThigh", 0.32, 13.0, 0.34, 0.38, 0.08 * g),
+        ("NPC L RearCalf", 0.20, 10.0, 0.38, 0.42, 0.05 * g),
+        ("NPC R RearCalf", 0.20, 10.0, 0.38, 0.42, 0.05 * g),
     ]
     for name, mass, inertia, ld, ad, gf in body_specs:
-        parts.append(smp_bone_xml(name, mass, inertia, clamp(ld * d, 0.40, 0.94), clamp(ad * d, 0.45, 0.95), clamp(gf, 0.03, 0.18)))
+        parts.append(smp_bone_xml(name, mass, inertia, clamp(ld * d, 0.16, 0.76), clamp(ad * d, 0.18, 0.80), clamp(gf, 0.03, 0.18)))
 
     parts.append("\n  <!-- 6-DOF Spring Constraints: Breasts attached to Spine2 (bodyA rest pivot) -->\n")
     for side in ("L", "R"):
@@ -1060,30 +1063,30 @@ def generate_fsmp_xml(p: SoftnessProfile) -> str:
             smp_constraint_xml(
                 f"NPC {side} Breast",
                 "NPC Spine2 [Spn2]",
-                lim_low=(-0.90 * lim, -0.65 * lim, -1.00 * lim),
-                lim_high=(0.90 * lim, 0.85 * lim, 0.95 * lim),
-                ang_low=(-0.08 * lim, -0.06 * lim, -0.06 * lim),
-                ang_high=(0.08 * lim, 0.06 * lim, 0.06 * lim),
-                lin_stiff=(230.0 * k, 220.0 * k, 210.0 * k),
-                ang_stiff=(120.0 * k, 110.0 * k, 110.0 * k),
-                lin_damp=(22.0 * d, 21.0 * d, 20.0 * d),
-                ang_damp=(13.5 * d, 12.5 * d, 12.5 * d),
+                lim_low=(-1.20 * lim, -0.80 * lim, -1.35 * lim),
+                lim_high=(1.20 * lim, 1.10 * lim, 1.25 * lim),
+                ang_low=(-0.11 * lim, -0.08 * lim, -0.08 * lim),
+                ang_high=(0.11 * lim, 0.08 * lim, 0.08 * lim),
+                lin_stiff=(175.0 * k, 165.0 * k, 155.0 * k),
+                ang_stiff=(92.0 * k, 85.0 * k, 85.0 * k),
+                lin_damp=(6.8 * d, 6.5 * d, 6.2 * d),
+                ang_damp=(4.6 * d, 4.3 * d, 4.3 * d),
                 lin_eq=(0.0, 0.0, 0.0),
             )
         )
-        for idx, (stiff_m, lim_m) in enumerate([(1.12, 0.85), (0.98, 1.00), (0.88, 1.10)], start=1):
+        for idx, (stiff_m, lim_m) in enumerate([(1.10, 0.88), (0.98, 1.00), (0.86, 1.12)], start=1):
             parts.append(
                 smp_constraint_xml(
                     f"NPC {side} Breast0{idx}",
                     "NPC Spine2 [Spn2]",
-                    lim_low=(-1.15 * lim * lim_m, -0.80 * lim * lim_m, -1.30 * lim * lim_m),
-                    lim_high=(1.15 * lim * lim_m, 1.05 * lim * lim_m, 1.20 * lim * lim_m),
-                    ang_low=(-0.10 * lim * lim_m, -0.08 * lim * lim_m, -0.09 * lim * lim_m),
-                    ang_high=(0.10 * lim * lim_m, 0.08 * lim * lim_m, 0.09 * lim * lim_m),
-                    lin_stiff=(155.0 * k * stiff_m, 148.0 * k * stiff_m, 140.0 * k * stiff_m),
-                    ang_stiff=(86.0 * k * stiff_m, 80.0 * k * stiff_m, 80.0 * k * stiff_m),
-                    lin_damp=(16.5 * d, 15.8 * d, 15.2 * d),
-                    ang_damp=(10.5 * d, 9.8 * d, 9.8 * d),
+                    lim_low=(-1.50 * lim * lim_m, -0.95 * lim * lim_m, -1.75 * lim * lim_m),
+                    lim_high=(1.50 * lim * lim_m, 1.35 * lim * lim_m, 1.60 * lim * lim_m),
+                    ang_low=(-0.14 * lim * lim_m, -0.10 * lim * lim_m, -0.11 * lim * lim_m),
+                    ang_high=(0.14 * lim * lim_m, 0.10 * lim * lim_m, 0.11 * lim * lim_m),
+                    lin_stiff=(125.0 * k * stiff_m, 118.0 * k * stiff_m, 110.0 * k * stiff_m),
+                    ang_stiff=(68.0 * k * stiff_m, 62.0 * k * stiff_m, 62.0 * k * stiff_m),
+                    lin_damp=(5.4 * d, 5.2 * d, 5.0 * d),
+                    ang_damp=(3.8 * d, 3.5 * d, 3.5 * d),
                     lin_eq=(0.0, 0.0, 0.0),
                 )
             )
@@ -1094,14 +1097,14 @@ def generate_fsmp_xml(p: SoftnessProfile) -> str:
             smp_constraint_xml(
                 f"NPC {side} Butt",
                 "NPC Pelvis [Pelv]",
-                lim_low=(-1.35 * lim, -1.30 * lim, -1.45 * lim),
-                lim_high=(1.35 * lim, 1.35 * lim, 1.35 * lim),
-                ang_low=(-0.08 * lim, -0.06 * lim, -0.06 * lim),
-                ang_high=(0.08 * lim, 0.06 * lim, 0.06 * lim),
-                lin_stiff=(160.0 * k, 150.0 * k, 145.0 * k),
-                ang_stiff=(88.0 * k, 80.0 * k, 80.0 * k),
-                lin_damp=(18.5 * d, 17.5 * d, 17.0 * d),
-                ang_damp=(11.5 * d, 10.8 * d, 10.8 * d),
+                lim_low=(-1.70 * lim, -1.60 * lim, -1.80 * lim),
+                lim_high=(1.70 * lim, 1.70 * lim, 1.70 * lim),
+                ang_low=(-0.10 * lim, -0.08 * lim, -0.08 * lim),
+                ang_high=(0.10 * lim, 0.08 * lim, 0.08 * lim),
+                lin_stiff=(130.0 * k, 122.0 * k, 118.0 * k),
+                ang_stiff=(72.0 * k, 65.0 * k, 65.0 * k),
+                lin_damp=(6.8 * d, 6.4 * d, 6.2 * d),
+                ang_damp=(4.4 * d, 4.1 * d, 4.1 * d),
                 lin_eq=(0.0, 0.0, 0.0),
             )
         )
@@ -1110,14 +1113,14 @@ def generate_fsmp_xml(p: SoftnessProfile) -> str:
         smp_constraint_xml(
             "NPC Belly",
             "NPC Pelvis [Pelv]",
-            lim_low=(-0.95 * lim, -1.05 * lim, -1.10 * lim),
-            lim_high=(0.95 * lim, 1.35 * lim, 1.05 * lim),
-            ang_low=(-0.06 * lim, -0.05 * lim, -0.05 * lim),
-            ang_high=(0.06 * lim, 0.05 * lim, 0.05 * lim),
-            lin_stiff=(165.0 * k, 145.0 * k, 155.0 * k),
-            ang_stiff=(90.0 * k, 82.0 * k, 82.0 * k),
-            lin_damp=(19.0 * d, 17.8 * d, 18.2 * d),
-            ang_damp=(11.8 * d, 11.0 * d, 11.0 * d),
+            lim_low=(-1.15 * lim, -1.25 * lim, -1.35 * lim),
+            lim_high=(1.15 * lim, 1.65 * lim, 1.30 * lim),
+            ang_low=(-0.08 * lim, -0.06 * lim, -0.06 * lim),
+            ang_high=(0.08 * lim, 0.06 * lim, 0.06 * lim),
+            lin_stiff=(132.0 * k, 118.0 * k, 125.0 * k),
+            ang_stiff=(74.0 * k, 68.0 * k, 68.0 * k),
+            lin_damp=(6.2 * d, 5.8 * d, 6.0 * d),
+            ang_damp=(4.2 * d, 3.9 * d, 3.9 * d),
             lin_eq=(0.0, 0.0, 0.0),
         )
     )
@@ -1131,28 +1134,28 @@ def generate_fsmp_xml(p: SoftnessProfile) -> str:
                 smp_constraint_xml(
                     f"NPC {side} {region}",
                     thigh_parent,
-                    lim_low=(-1.00 * lim, -1.10 * lim, -1.00 * lim),
-                    lim_high=(1.00 * lim, 1.20 * lim, 1.00 * lim),
-                    ang_low=(-0.05 * lim, -0.05 * lim, -0.05 * lim),
-                    ang_high=(0.05 * lim, 0.05 * lim, 0.05 * lim),
-                    lin_stiff=(175.0 * k, 160.0 * k, 168.0 * k),
-                    ang_stiff=(98.0 * k, 92.0 * k, 92.0 * k),
-                    lin_damp=(20.0 * d, 18.8 * d, 19.4 * d),
-                    ang_damp=(12.2 * d, 11.5 * d, 11.5 * d),
+                    lim_low=(-1.25 * lim, -1.35 * lim, -1.25 * lim),
+                    lim_high=(1.25 * lim, 1.45 * lim, 1.25 * lim),
+                    ang_low=(-0.06 * lim, -0.06 * lim, -0.06 * lim),
+                    ang_high=(0.06 * lim, 0.06 * lim, 0.06 * lim),
+                    lin_stiff=(145.0 * k, 132.0 * k, 138.0 * k),
+                    ang_stiff=(80.0 * k, 74.0 * k, 74.0 * k),
+                    lin_damp=(6.8 * d, 6.4 * d, 6.6 * d),
+                    ang_damp=(4.5 * d, 4.2 * d, 4.2 * d),
                 )
             )
         parts.append(
             smp_constraint_xml(
                 f"NPC {side} RearCalf",
                 calf_parent,
-                lim_low=(-0.65 * lim, -0.85 * lim, -0.65 * lim),
-                lim_high=(0.65 * lim, 0.85 * lim, 0.65 * lim),
-                ang_low=(-0.03 * lim, -0.03 * lim, -0.03 * lim),
-                ang_high=(0.03 * lim, 0.03 * lim, 0.03 * lim),
-                lin_stiff=(200.0 * k, 185.0 * k, 192.0 * k),
-                ang_stiff=(112.0 * k, 105.0 * k, 105.0 * k),
-                lin_damp=(22.0 * d, 20.8 * d, 21.4 * d),
-                ang_damp=(13.5 * d, 12.8 * d, 12.8 * d),
+                lim_low=(-0.80 * lim, -1.00 * lim, -0.80 * lim),
+                lim_high=(0.80 * lim, 1.00 * lim, 0.80 * lim),
+                ang_low=(-0.04 * lim, -0.04 * lim, -0.04 * lim),
+                ang_high=(0.04 * lim, 0.04 * lim, 0.04 * lim),
+                lin_stiff=(165.0 * k, 152.0 * k, 158.0 * k),
+                ang_stiff=(90.0 * k, 84.0 * k, 84.0 * k),
+                lin_damp=(6.4 * d, 6.0 * d, 6.2 * d),
+                ang_damp=(4.3 * d, 4.0 * d, 4.0 * d),
             )
         )
 
@@ -1478,15 +1481,41 @@ def build_all(custom_profile: SoftnessProfile | None = None) -> Path:
     for profile in profiles:
         cbpc_dir = BUILD_DIR / profile.folder_cbpc / "SKSE" / "Plugins"
         breast_amp, butt_amp = generate_cbpc_amplitudes(profile)
+        cbpc_3b = generate_cbpc_3b(profile)
+        cbpc_grav = generate_cbpc_3b_gravity(profile)
+        cbpc_butt = generate_cbpc_butt(profile)
+        cbpc_belly = generate_cbpc_belly(profile)
+        cbpc_leg = generate_cbpc_leg(profile)
+        cbpc_zz = (
+            cbpc_header(
+                "CBPConfig_ZZ_SoftenTheBody.txt",
+                profile,
+                "Combined high-priority CBPC override (sorts alphabetically last so MCM & preset values always win).",
+            )
+            + cbpc_3b
+            + "\n"
+            + cbpc_grav
+            + "\n"
+            + cbpc_butt
+            + "\n"
+            + cbpc_belly
+            + "\n"
+            + cbpc_leg
+            + "\n"
+            + breast_amp
+            + "\n"
+            + butt_amp
+        )
         cbpc_outputs = {
             "CBPCMasterConfig_SoftenTheBody.txt": generate_cbpc_master_config(),
-            "CBPConfig_3b.txt": generate_cbpc_3b(profile),
-            "CBPConfig_3b_Gravity.txt": generate_cbpc_3b_gravity(profile),
-            "CBPConfig_butt.txt": generate_cbpc_butt(profile),
-            "CBPConfig_belly.txt": generate_cbpc_belly(profile),
-            "CBPConfig_leg.txt": generate_cbpc_leg(profile),
+            "CBPConfig_3b.txt": cbpc_3b,
+            "CBPConfig_3b_Gravity.txt": cbpc_grav,
+            "CBPConfig_butt.txt": cbpc_butt,
+            "CBPConfig_belly.txt": cbpc_belly,
+            "CBPConfig_leg.txt": cbpc_leg,
             "CBPConfig_BreastAmplitude.txt": breast_amp,
             "CBPConfig_ButtAmplitude.txt": butt_amp,
+            "CBPConfig_ZZ_SoftenTheBody.txt": cbpc_zz,
         }
         for fname, text in cbpc_outputs.items():
             fpath = cbpc_dir / fname
